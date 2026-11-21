@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { SITE_NAME, SITE_DESCRIPTION, SITE_URL, ADSENSE_ID, GA_ID } from "@/lib/data";
+import ChefChatWidget from "@/components/ChefChatWidget";
 import Script from "next/script";
 
 const inter = Inter({
@@ -99,8 +100,9 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
         />
       </head>
-      <body className="bg-gray-50 text-gray-900 antialiased">
+      <body className="bg-white text-gray-900 antialiased">
         {children}
+        <ChefChatWidget />
         <Script
           async
           src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`}
