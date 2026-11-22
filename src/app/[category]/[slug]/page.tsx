@@ -7,6 +7,8 @@ import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import Sidebar from '@/components/Sidebar';
 import ArticleEnhancer from '@/components/ArticleEnhancer';
+import AmazonAffiliateBox from '@/components/AmazonAffiliateBox';
+import { getContextualAmazonProducts } from '@/lib/amazon';
 import {
   getAllPosts,
   getPostBySlug,
@@ -623,6 +625,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
   const { processedHtml, toc } = injectHeadingIdsAndExtractToc(post.content);
   const [firstHalfContent, secondHalfContent] = splitContentAtThirdH2(processedHtml);
   const faqPairs = extractFaqPairs(post.content);
+  const amazonContext = getContextualAmazonProducts(post.slug, post.category, post.title);
 
   const wordCount = post.content.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean).length;
   const readTime = post.readTime || `${Math.max(4, Math.round(wordCount / 190))} min`;
@@ -849,6 +852,14 @@ export default async function ArticlePage({ params }: { params: Params }) {
                   dangerouslySetInnerHTML={{ __html: firstHalfContent }}
                 />
 
+                {/* Tarjeta Contextual Amazon Afiliados (In-Article) */}
+                <AmazonAffiliateBox
+                  variant="inline"
+                  sectionTitle={amazonContext.sectionTitle}
+                  sectionSubtitle={amazonContext.sectionSubtitle}
+                  products={amazonContext.products}
+                />
+
                 {/* Contextual Internal Links Box */}
                 {secondHalfContent && contextualPosts.length > 0 && (
                   <aside className="my-8 p-5 bg-red-50/70 border-l-4 border-red-700 rounded-r-xl">
@@ -878,6 +889,14 @@ export default async function ArticlePage({ params }: { params: Params }) {
                   />
                 )}
 
+                {/* Vitrina Final Contextual Amazon Afiliados (3 Productos) */}
+                <AmazonAffiliateBox
+                  variant="showcase"
+                  sectionTitle={amazonContext.sectionTitle}
+                  sectionSubtitle={amazonContext.sectionSubtitle}
+                  products={amazonContext.products}
+                />
+
                 <ArticleEnhancer />
               </div>
 
@@ -898,7 +917,11 @@ export default async function ArticlePage({ params }: { params: Params }) {
 
             {/* Sidebar */}
             <aside className="lg:w-80 flex-shrink-0">
-              <Sidebar />
+              <Sidebar
+                slug={post.slug}
+                category={post.category}
+                title={post.title}
+              />
             </aside>
           </div>
         </div>

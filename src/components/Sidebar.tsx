@@ -1,13 +1,34 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { getAllCategories, getRecentPosts, getCategoryUrl, getPostUrl, getImageUrl } from '@/lib/data';
+import AmazonAffiliateBox from '@/components/AmazonAffiliateBox';
+import { getContextualAmazonProducts } from '@/lib/amazon';
 
-export default async function Sidebar() {
+interface SidebarProps {
+  slug?: string;
+  category?: string;
+  title?: string;
+}
+
+export default async function Sidebar({
+  slug = 'utensilios',
+  category = 'utensilios',
+  title = 'Utensilios y Equipos de Cocina',
+}: SidebarProps = {}) {
   const categories = await getAllCategories();
   const recentPosts = await getRecentPosts(5); // Get 5 recent posts
+  const amazonContext = getContextualAmazonProducts(slug, category, title);
 
   return (
     <aside className="w-full space-y-8">
+      {/* Recomendación Contextual Amazon Associates */}
+      <AmazonAffiliateBox
+        variant="sidebar"
+        sectionTitle={amazonContext.sectionTitle}
+        sectionSubtitle={amazonContext.sectionSubtitle}
+        products={amazonContext.products}
+      />
+
       {/* Categorías Populares */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-100 p-6">
         <h3 className="text-xl font-bold text-gray-900 mb-4 border-b border-gray-200 pb-2">

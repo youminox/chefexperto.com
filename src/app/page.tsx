@@ -26,6 +26,8 @@ import MomentsCarousel, {
 import RecipeCalculatorBlock, {
   type CookingModeOption,
 } from "@/components/home/RecipeCalculatorBlock";
+import AmazonAffiliateBox from "@/components/AmazonAffiliateBox";
+import { getContextualAmazonProducts } from "@/lib/amazon";
 import {
   getAllPosts,
   getFeaturedPosts,
@@ -966,6 +968,25 @@ export default function HomePage() {
 
           <div data-reveal>
             <RecipeCalculatorBlock options={calculatorOptions} />
+          </div>
+
+          {/* 11.5 Vitrina Oficial Amazon Afiliados en la Home */}
+          <div className="mt-14" data-reveal>
+            {(() => {
+              const homeAmazon = getContextualAmazonProducts(
+                "sarten-sin-teflon-acero-inoxidable",
+                "utensilios",
+                "Equipamiento Oficial Recomendado por Chef Experto"
+              );
+              return (
+                <AmazonAffiliateBox
+                  variant="showcase"
+                  sectionTitle={homeAmazon.sectionTitle}
+                  sectionSubtitle={homeAmazon.sectionSubtitle}
+                  products={homeAmazon.products}
+                />
+              );
+            })()}
           </div>
         </section>
 

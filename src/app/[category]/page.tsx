@@ -6,6 +6,8 @@ import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import Sidebar from '@/components/Sidebar';
+import AmazonAffiliateBox from '@/components/AmazonAffiliateBox';
+import { getContextualAmazonProducts } from '@/lib/amazon';
 import { getAllCategories, getCategoryBySlug, getPostsByCategorySlug, getPostUrl, getImageUrl, formatDate, SITE_NAME, SITE_URL } from '@/lib/data';
 import type { Post } from '@/lib/types';
 
@@ -93,6 +95,7 @@ export default async function CategoryPage({ params }: { params: Params }) {
   const allPosts = getPostsByCategorySlug(categorySlug);
   const featuredPosts = allPosts.slice(0, FEATURED_CARDS_COUNT);
   const directoryPosts = allPosts.slice(FEATURED_CARDS_COUNT);
+  const amazonContext = getContextualAmazonProducts(category.slug, category.slug, category.name);
 
   const breadcrumbItems = [
     { label: 'Inicio', href: '/' },
@@ -115,6 +118,16 @@ export default async function CategoryPage({ params }: { params: Params }) {
           <div className="flex flex-col lg:flex-row gap-8">
             {/* Main content */}
             <div className="flex-1 min-w-0">
+              {/* Vitrina Contextual Amazon Afiliados para la Categoría */}
+              <div className="mb-8">
+                <AmazonAffiliateBox
+                  variant="showcase"
+                  sectionTitle={amazonContext.sectionTitle}
+                  sectionSubtitle={amazonContext.sectionSubtitle}
+                  products={amazonContext.products}
+                />
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                 {featuredPosts.map(post => (
                   <CategoryPostCard key={post.id} post={post} />
@@ -155,7 +168,11 @@ export default async function CategoryPage({ params }: { params: Params }) {
 
             {/* Sidebar */}
             <aside className="lg:w-80 flex-shrink-0">
-              <Sidebar />
+              <Sidebar
+                slug={category.slug}
+                category={category.slug}
+                title={category.name}
+              />
             </aside>
           </div>
         </div>

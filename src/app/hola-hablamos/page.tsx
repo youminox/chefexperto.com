@@ -2,6 +2,8 @@ import { Metadata } from 'next';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
+import AmazonAffiliateBox from '@/components/AmazonAffiliateBox';
+import { getContextualAmazonProducts } from '@/lib/amazon';
 import pagesData from '../../../data/pages.json';
 import { SITE_NAME, SITE_URL } from '@/lib/data';
 
@@ -18,6 +20,11 @@ export default function ContactPage() {
     { label: 'Inicio', href: '/' },
     { label: '¡Hola! ¿Hablamos?' },
   ];
+  const amazonContext = getContextualAmazonProducts(
+    'utensilios',
+    'utensilios',
+    'Equipamiento Culinario Recomendado por Chef Experto'
+  );
 
   return (
     <>
@@ -38,6 +45,15 @@ export default function ContactPage() {
                 <p><strong>Email:</strong> contacto@chefexperto.com</p>
               </div>
             )}
+
+            <div className="mt-10">
+              <AmazonAffiliateBox
+                variant="showcase"
+                sectionTitle={amazonContext.sectionTitle}
+                sectionSubtitle={amazonContext.sectionSubtitle}
+                products={amazonContext.products}
+              />
+            </div>
           </div>
         </div>
       </main>
