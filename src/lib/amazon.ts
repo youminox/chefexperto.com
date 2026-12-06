@@ -532,6 +532,176 @@ export const CATALOG = {
     queryUS: "olive oil sprayer mister glass cooking spice rack organizer jars",
     ctaLabel: "Ver en Amazon",
   } satisfies AmazonProductRecommendation,
+
+  ESPRESSO_BURR_GRINDER: {
+    id: "espresso-burr-grinder",
+    badge: "☕ Molienda Uniforme de Especialidad",
+    title: "Molinillo Eléctrico de Muelas Cónicas de Acero Inoxidable (40+ Ajustes)",
+    subtitle:
+      "Molienda precisa sin recalentar el grano para espresso, V60, Chemex, AeroPress y prensa francesa.",
+    features: [
+      "Muelas cónicas de acero endurecido con baja retención y tecnología antiestática",
+      "Ajustes escalonados y microajustes desde molienda fina espresso hasta gruesa cold brew",
+      "Tolva hermética con filtro UV para preservar los aceites aromáticos del café",
+    ],
+    categoryType: "appliance",
+    queryES: "molinillo cafe muelas conicas acero inoxidable espresso",
+    queryUS: "conical burr coffee grinder stainless steel espresso pour over",
+    ctaLabel: "Ver molinillo en Amazon",
+  } satisfies AmazonProductRecommendation,
+
+  GOOSENECK_KETTLE_PID: {
+    id: "gooseneck-kettle-pid",
+    badge: "💧 Precisión Térmica Grado a Grado",
+    title: "Hervidor Eléctrico Cuello de Cisne con Control Digital de Temperatura",
+    subtitle:
+      "Vertido lento laminar para V60, Chemex y té verde Matcha sin quemar los aromas delicados.",
+    features: [
+      "Control PID de 40 °C a 100 °C con función mantener temperatura durante 60 minutos",
+      "Boquilla estrecha cuello de cisne de acero 304 libre de plásticos en contacto con agua",
+      "Calentamiento rápido de 1200W con cronómetro integrado para extracciones pour-over",
+    ],
+    categoryType: "appliance",
+    queryES: "hervidor cuello de cisne electrico control temperatura",
+    queryUS: "electric gooseneck kettle variable temperature control pour over",
+    ctaLabel: "Ver hervidor en Amazon",
+  } satisfies AmazonProductRecommendation,
+
+  SOUS_VIDE_CIRCULATOR: {
+    id: "sous-vide-circulator",
+    badge: "🌡️ Baja Temperatura al 0.1 °C",
+    title: "Circulador de Inmersión Sous-Vide 1100W Ultra Silencioso con Temporizador",
+    subtitle:
+      "Logra carnes rosadas de borde a borde, pollo ultra jugoso a 63 °C y huevos poché perfectos.",
+    features: [
+      "Control térmico de alta precisión (±0.1 °C) entre 20 °C y 95 °C con bomba de flujo 360°",
+      "Pinza ajustable para cualquier olla o contenedor de policarbonato hasta 20 litros",
+      "Cuerpo de acero inoxidable desmontable IPX7 fácil de limpiar y descalcificar",
+    ],
+    categoryType: "appliance",
+    queryES: "circulador sous vide roner baja temperatura 1100w",
+    queryUS: "sous vide immersion circulator 1100w stainless steel precision cooker",
+    ctaLabel: "Ver roner en Amazon",
+  } satisfies AmazonProductRecommendation,
+
+  FERMENTATION_AIRLOCK_KIT: {
+    id: "fermentation-airlock-kit",
+    badge: "🫙 Fermentación Anaeróbica Segura",
+    title: "Kit de Fermentación con Frascos de Boca Ancha, Válvulas Airlock y Pesas de Vidrio",
+    subtitle:
+      "Prepara chucrut, kimchi, encurtidos y salsas fermentadas sin moho ni levadura kahm.",
+    features: [
+      "Tapas con válvula airlock unidireccional que libera CO2 sin dejar entrar oxígeno",
+      "Pesas gruesas de vidrio sin plomo que mantienen los vegetales 100% sumergidos en salmuera",
+      "Compatible con frascos estándar de boca ancha (Wide Mouth) para uso repetido",
+    ],
+    categoryType: "storage",
+    queryES: "kit fermentacion frascos valvula airlock pesas vidrio",
+    queryUS: "fermentation kit wide mouth lids airlock glass weights",
+    ctaLabel: "Ver kit de fermentación en Amazon",
+  } satisfies AmazonProductRecommendation,
+
+  FOOD_DEHYDRATOR_STEEL: {
+    id: "food-dehydrator-steel",
+    badge: "🍎 Deshidratación Uniforme Sin Plásticos",
+    title: "Deshidratador de Alimentos con Bandejas de Acero Inoxidable y Flujo Horizontal",
+    subtitle:
+      "Conserva frutas, tomates, hierbas, polvos umami y cecina casera con temperatura regulable.",
+    features: [
+      "Bandejas extraíbles de acero inoxidable 304 aptas para lavavajillas (libres de BPA)",
+      "Termostato digital de 35 °C a 75 °C con temporizador hasta 48 horas y apagado automático",
+      "Ventilador trasero de flujo horizontal que seca de forma pareja sin rotar bandejas",
+    ],
+    categoryType: "appliance",
+    queryES: "deshidratador alimentos bandejas acero inoxidable",
+    queryUS: "stainless steel food dehydrator horizontal airflow trays",
+    ctaLabel: "Ver deshidratador en Amazon",
+  } satisfies AmazonProductRecommendation,
+
+  WIRELESS_BBQ_THERMOMETER: {
+    id: "wireless-bbq-thermometer",
+    badge: "🔥 Control Total en Parrilla y Ahumador",
+    title: "Termómetro Inalámbrico Bluetooth / Wi-Fi Multipunto para Parrilla y Horno",
+    subtitle:
+      "Supervisa la temperatura interna del corte y de la cámara de humo sin abrir la tapa.",
+    features: [
+      "Sondas sin cables resistentes hasta 300 °C con alerta en tiempo real al móvil",
+      "Ideal para reverse sear, brisket ahumado, método 3-2-1 y asados en kamado",
+      "Batería recargable de larga duración para sesiones largas de hasta 24 horas",
+    ],
+    categoryType: "scale",
+    queryES: "termometro inalambrico barbacoa parrilla bluetooth",
+    queryUS: "wireless meat thermometer bluetooth bbq smoker grill",
+    ctaLabel: "Ver termómetro BBQ en Amazon",
+  } satisfies AmazonProductRecommendation,
+
+  COLOR_CODED_CUTTING_BOARDS: {
+    id: "color-coded-cutting-boards",
+    badge: "🛡️ Cero Contaminación Cruzada",
+    title: "Juego de Tablas de Cortar Codificadas por Colores en Polietileno HDPE con Soporte",
+    subtitle:
+      "Separa carnes crudas, aves, pescados y vegetales con estándar higiénico profesional.",
+    features: [
+      "4 a 6 tablas no porosas codificadas con pestañas de icono (carne, ave, pescado, verdura)",
+      "Aptas para lavavajillas a alta temperatura sin deformarse ni desafilar cuchillos",
+      "Estuche ventilado con separación inferior para secado rápido libre de humedad",
+    ],
+    categoryType: "knife",
+    queryES: "juego tablas de cortar por colores cocina soporte",
+    queryUS: "color coded cutting board set with stand dishwasher safe",
+    ctaLabel: "Ver set de tablas en Amazon",
+  } satisfies AmazonProductRecommendation,
+
+  GLUTEN_FREE_BREAD_MAKER: {
+    id: "gluten-free-bread-maker",
+    badge: "🌾 Programa Dedicado Sin Gluten",
+    title: "Panificadora Automática Programable con Ciclo Específico Sin Gluten y Masa Madre",
+    subtitle:
+      "Hornea pan de molde sin gluten esponjoso y sin contaminación cruzada en tu propia cocina.",
+    features: [
+      "Programa optimizado para masas sin gluten con un solo ciclo de amasado y levado",
+      "Cubeta antiadherente cerámica libre de PFAS de fácil extracción y limpieza",
+      "Temporizador de 15 horas y selector de corteza clara, media u oscura",
+    ],
+    categoryType: "baking",
+    queryES: "panificadora automatica programa sin gluten",
+    queryUS: "bread maker machine gluten free setting ceramic pan",
+    ctaLabel: "Ver panificadora en Amazon",
+  } satisfies AmazonProductRecommendation,
+
+  PASTA_MACHINE_MARCATO: {
+    id: "pasta-machine-marcato",
+    badge: "🍝 Auténtica Pasta Fresca Artesanal",
+    title: "Máquina Laminadora de Pasta Fresca en Acero con 10 Niveles de Grosor y Cortadores",
+    subtitle:
+      "Estira láminas uniformes para raviolis, lasaña, tagliatelle y fettuccine en minutos.",
+    features: [
+      "Rodillos de aleación anodizada segura que aportan textura rugosa para retener mejor la salsa",
+      "Regulador numérico de 10 posiciones desde 4.8 mm hasta 0.6 mm ultra fino",
+      "Incluye accesorio doble cortador para fettuccine y tagliolini más pinza de mesa",
+    ],
+    categoryType: "baking",
+    queryES: "maquina hacer pasta fresca acero inoxidable rodillo",
+    queryUS: "pasta maker machine stainless steel roller cutter",
+    ctaLabel: "Ver máquina de pasta en Amazon",
+  } satisfies AmazonProductRecommendation,
+
+  ICE_CREAM_MAKER_COMPRESSOR: {
+    id: "ice-cream-maker-compressor",
+    badge: "🍨 Helado Artesanal Sin Congelar Cubeta",
+    title: "Heladera Eléctrica Doméstica con Compresor Integrado (Autorefrigerante)",
+    subtitle:
+      "Prepara helados cremosos, sorbetes de fruta y gelato en 40 minutos sin esperar 24 horas.",
+    features: [
+      "Compresor integrado que enfría hasta -35 °C de forma continua tanda tras tanda",
+      "Cubeta extraíble de acero o aluminio anodizado de 1.5 a 2 litros fácil de lavar",
+      "Función de mantenimiento en frío automática al finalizar el mantecado",
+    ],
+    categoryType: "appliance",
+    queryES: "heladera electrica con compresor integrado domestica",
+    queryUS: "ice cream maker with built in compressor stainless steel",
+    ctaLabel: "Ver heladera en Amazon",
+  } satisfies AmazonProductRecommendation,
 };
 
 // ============================================================================
@@ -681,6 +851,111 @@ export function getContextualAmazonProducts(
   ];
 } {
   const s = `${slug.toLowerCase()} ${title.toLowerCase()} ${category.toLowerCase()}`;
+
+  // 0. NEW EXPANSION CLUSTERS (Café, Sous-Vide, Fermentación, Parrilla, Seguridad, Alérgenos)
+  if (category === "cafe-y-barismo" || s.includes("espresso") || s.includes("v60") || s.includes("chemex") || s.includes("aeropress") || s.includes("prensa-francesa") || s.includes("barista")) {
+    return {
+      sectionTitle: "☕ Equipamiento Barista y de Extracción Recomendado en Amazon",
+      sectionSubtitle:
+        "Molienda uniforme de muelas, control térmico al grado y báscula de 0.1 g para lograr extracciones dulces y limpias:",
+      products: [
+        CATALOG.ESPRESSO_BURR_GRINDER,
+        CATALOG.GOOSENECK_KETTLE_PID,
+        CATALOG.PRECISION_KITCHEN_SCALE,
+      ],
+    };
+  }
+
+  if (category === "cocina-sous-vide" || s.includes("sous-vide") || s.includes("baja-temperatura") || s.includes("roner")) {
+    return {
+      sectionTitle: "🌡️ Equipo Esencial para Cocina Sous-Vide y Baja Temperatura",
+      sectionSubtitle:
+        "Controla el baño térmico a ±0.1 °C, sella al vacío sin aire residual y verifica el punto interno con precisión:",
+      products: [
+        CATALOG.SOUS_VIDE_CIRCULATOR,
+        CATALOG.VACUUM_FOOD_SEALER,
+        CATALOG.INSTANT_MEAT_THERMOMETER,
+      ],
+    };
+  }
+
+  if (category === "fermentacion-y-conservas" || s.includes("ferment") || s.includes("kefir") || s.includes("chucrut") || s.includes("encurtido") || s.includes("deshidrat")) {
+    return {
+      sectionTitle: "🫙 Equipamiento Seguro para Fermentación, Deshidratado y Conservas",
+      sectionSubtitle:
+        "Controla la salmuera al gramo, evita el oxígeno en tus frascos y deshidrata alimentos sin plásticos:",
+      products: [
+        CATALOG.FERMENTATION_AIRLOCK_KIT,
+        CATALOG.FOOD_DEHYDRATOR_STEEL,
+        CATALOG.PRECISION_KITCHEN_SCALE,
+      ],
+    };
+  }
+
+  if (category === "parrilla-y-ahumado" || s.includes("parrilla") || s.includes("ahumad") || s.includes("kamado") || s.includes("brisket") || s.includes("reverse-sear")) {
+    return {
+      sectionTitle: "🔥 Equipamiento Maestro para Parrilla, Kamado y Ahumado",
+      sectionSubtitle:
+        "Clava la temperatura interna en cortes gruesos y logra costras Maillard perfectas sobre brasas o hierro fundido:",
+      products: [
+        CATALOG.WIRELESS_BBQ_THERMOMETER,
+        CATALOG.CAST_IRON_GRILL_GRIDDLE,
+        CATALOG.INSTANT_MEAT_THERMOMETER,
+      ],
+    };
+  }
+
+  if (category === "seguridad-alimentaria" || s.includes("anisakis") || s.includes("botulismo") || s.includes("contaminacion-cruzada") || s.includes("haccp")) {
+    return {
+      sectionTitle: "🛡️ Herramientas de Higiene y Seguridad Alimentaria en Cocina",
+      sectionSubtitle:
+        "Evita la contaminación cruzada, controla la cadena de frío y conserva tus alimentos en vidrio libre de tóxicos:",
+      products: [
+        CATALOG.COLOR_CODED_CUTTING_BOARDS,
+        CATALOG.INSTANT_MEAT_THERMOMETER,
+        CATALOG.GLASS_MEAL_PREP_CONTAINERS,
+      ],
+    };
+  }
+
+  if (category === "cocina-sin-alergenos" || s.includes("sin-gluten") || s.includes("celiac") || s.includes("xantana") || s.includes("psyllium") || s.includes("sin-lactosa")) {
+    return {
+      sectionTitle: "🌾 Equipamiento Dedicado para Cocina Sin Gluten y Libre de Alérgenos",
+      sectionSubtitle:
+        "Evita trazas cruzadas y dosifica con exactitud harinas, xantana y psyllium en casa:",
+      products: [
+        CATALOG.GLUTEN_FREE_BREAD_MAKER,
+        CATALOG.PRECISION_KITCHEN_SCALE,
+        CATALOG.BAKING_MOLDS_SILICONE_KIT,
+      ],
+    };
+  }
+
+  if (s.includes("pasta-fresca") || s.includes("ravioli") || s.includes("tortellini") || s.includes("semola")) {
+    return {
+      sectionTitle: "🍝 Equipamiento Profesional para Pasta Fresca Artesanal en Amazon",
+      sectionSubtitle:
+        "Estira láminas finas y uniformes en minutos y pesa tus harinas al gramo exacto:",
+      products: [
+        CATALOG.PASTA_MACHINE_MARCATO,
+        CATALOG.PRECISION_KITCHEN_SCALE,
+        CATALOG.CUTTING_BOARD_PRO,
+      ],
+    };
+  }
+
+  if (s.includes("helado") || s.includes("sorbete") || s.includes("gelato") || s.includes("heladera")) {
+    return {
+      sectionTitle: "🍨 Heladeras y Herramientas de Precisión para Helados Artesanales",
+      sectionSubtitle:
+        "Logra textura sedosa sin cristales de hielo controlando frío continuo y proporciones exactas:",
+      products: [
+        CATALOG.ICE_CREAM_MAKER_COMPRESSOR,
+        CATALOG.PRECISION_KITCHEN_SCALE,
+        CATALOG.IMMERSION_HAND_BLENDER,
+      ],
+    };
+  }
 
   // 1. AIR FRYER / FREIDORA DE AIRE (300+ articles on times, temperatures, chicken breast, wings, salmon)
   if (

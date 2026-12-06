@@ -189,7 +189,7 @@
     "name": "Repostería y Panadería",
     "parent": "",
     "description": "",
-    "count": 193
+    "count": 218
   },
   {
     "id": 3,
@@ -253,6 +253,54 @@
     "name": "Utensilios y Equipos",
     "parent": "",
     "description": "",
-    "count": 263
+    "count": 283
+  },
+  {
+    "id": 34,
+    "slug": "cafe-y-barismo",
+    "name": "Café de Especialidad y Barismo",
+    "parent": "",
+    "description": "Métodos de extracción, espresso, molienda, tueste y equipamiento barista.",
+    "count": 30
+  },
+  {
+    "id": 35,
+    "slug": "cocina-sous-vide",
+    "name": "Cocina Sous-Vide y Baja Temperatura",
+    "parent": "",
+    "description": "Tablas de pasteurización, tiempos, temperaturas y equipamiento al vacío.",
+    "count": 25
+  },
+  {
+    "id": 36,
+    "slug": "fermentacion-y-conservas",
+    "name": "Fermentación, Encurtidos y Conservas",
+    "parent": "",
+    "description": "Lactofermentación, kéfir, salmueras exactas, deshidratados y conservas seguras.",
+    "count": 25
+  },
+  {
+    "id": 37,
+    "slug": "parrilla-y-ahumado",
+    "name": "Parrilla, Brasas y Ahumado",
+    "parent": "",
+    "description": "Maderas, kamado, reverse sear, rubs secos, barbacoa y control térmico.",
+    "count": 25
+  },
+  {
+    "id": 38,
+    "slug": "seguridad-alimentaria",
+    "name": "Seguridad e Higiene Alimentaria",
+    "parent": "",
+    "description": "Cadena de frío, temperaturas seguras, prevención de patógenos y contaminación cruzada.",
+    "count": 25
+  },
+  {
+    "id": 39,
+    "slug": "cocina-sin-alergenos",
+    "name": "Cocina Sin Gluten y Alérgenos",
+    "parent": "",
+    "description": "Harinas sin gluten, cocina celíaca sin contaminación cruzada, sin lactosa y baja en sodio.",
+    "count": 25
   }
 ]

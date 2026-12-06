@@ -191,6 +191,16 @@ export default function AmazonAffiliateBox({
           </div>
         </div>
 
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <CategoryIcon type={primaryProduct.categoryType} />
+            <div>
+              <h3 className="text-base font-extrabold text-gray-900 leading-snug">
+                {primaryProduct.title}
+              </h3>
+              <p className="mt-1 text-xs text-gray-600 leading-relaxed">
+                {primaryProduct.subtitle}
+              </p>
             </div>
           </div>
 
@@ -253,6 +263,20 @@ export default function AmazonAffiliateBox({
           </div>
         </div>
 
+        <div className="space-y-3">
+          {products.slice(0, 2).map((product) => {
+            const url = buildAmazonUrl(product, region);
+            return (
+              <div
+                key={product.id}
+                className="rounded-xl border border-amber-200 bg-white/95 p-3.5 shadow-2xs"
+              >
+                <span className="inline-block text-[10px] font-extrabold text-red-800 mb-1">
+                  {product.badge}
+                </span>
+                <h4 className="text-xs font-extrabold text-gray-900 leading-snug">
+                  {product.title}
+                </h4>
                 <a
                   href={url}
                   target="_blank"
@@ -383,7 +407,6 @@ export default function AmazonAffiliateBox({
                   <span>{product.ctaLabel}</span>
                   <span>→</span>
                 </a>
-              </div>
             </div>
           );
         })}

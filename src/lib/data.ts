@@ -1,9 +1,11 @@
 import postsBaseData from '../../data/posts.json';
 import postsExtraData from '../../data/posts-extra.json';
+import postsExpansion200Data from '../../data/posts-expansion-200.json';
 import categoriesData from '../../data/categories.json';
 import type { Post, Category } from './types';
 
 const posts: Post[] = [
+  ...(postsExpansion200Data as Post[]),
   ...(postsExtraData as Post[]),
   ...(postsBaseData as Post[]),
 ];
