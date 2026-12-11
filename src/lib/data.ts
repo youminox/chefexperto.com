@@ -3,6 +3,7 @@ import postsExtraData from '../../data/posts-extra.json';
 import postsExpansion200Data from '../../data/posts-expansion-200.json';
 import categoriesData from '../../data/categories.json';
 import redirectsData from '../../data/redirects.json';
+import gscActivePathsData from '../../data/gsc_active_paths.json';
 import type { Post, Category } from './types';
 
 const redirectsMap: Record<string, string> = redirectsData as Record<string, string>;
@@ -21,12 +22,77 @@ for (const p of posts) {
   }
 }
 
+const gscActivePathsSet = new Set<string>(gscActivePathsData as string[]);
+const expansionSlugsSet = new Set<string>((postsExpansion200Data as Post[]).map(p => p.slug));
+
+const FEATURED_SLUGS_SET = new Set<string>([
+  'sustitutos-de-la-clavo-de-olor-para-recetas-saludables',
+  'descubre-la-mejor-sarten-antiadherente-sin-teflon-para-tu-cocina',
+  'como-reemplazar-la-jengibre-si-no-la-tienes-en-casa',
+  'receta-de-aguardiente-antioqueno',
+  'receta-de-tembleque-de-coco',
+  'receta-de-chupe-de-guatitas',
+]);
+
+function buildIndexableSlugSet(): Set<string> {
+  const allowed = new Set<string>();
+  const legacyCandidates: { post: Post; score: number; prefix: string }[] = [];
+
+  for (const p of postBySlugMap.values()) {
+    if (p.noindex || !p.title || p.title.length < 3) continue;
+    const postPath = `/${p.category}/${p.slug}/`;
+    if (
+      gscActivePathsSet.has(postPath) ||
+      FEATURED_SLUGS_SET.has(p.slug) ||
+      expansionSlugsSet.has(p.slug)
+    ) {
+      allowed.add(p.slug);
+      continue;
+    }
+
+    if (!p.featuredImageUrl) continue;
+    const html = p.content || '';
+    const h2Count = (html.match(/<h2[\s>]/gi) || []).length;
+    if (h2Count < 3) continue;
+    const plainLen = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().length;
+    if (plainLen < 2200) continue;
+
+    const prefix = `${p.category}:${p.slug.split('-').slice(0, 3).join('-')}`;
+    const score =
+      plainLen +
+      (p.recipeMeta ? 1200 : 0) +
+      (p.keyTakeaways && p.keyTakeaways.length > 0 ? 800 : 0);
+    legacyCandidates.push({ post: p, score, prefix });
+  }
+
+  legacyCandidates.sort((a, b) => b.score - a.score);
+  const prefixCounts = new Map<string, number>();
+  let legacyAdded = 0;
+
+  for (const c of legacyCandidates) {
+    if (legacyAdded >= 750) break;
+    const cnt = prefixCounts.get(c.prefix) || 0;
+    if (cnt >= 4) continue;
+    prefixCounts.set(c.prefix, cnt + 1);
+    allowed.add(c.post.slug);
+    legacyAdded++;
+  }
+
+  return allowed;
+}
+
+const indexableSlugSet = buildIndexableSlugSet();
+
+export function isPostIndexable(p: Post): boolean {
+  return indexableSlugSet.has(p.slug);
+}
+
 export function getAllPosts(): Post[] {
   return posts;
 }
 
 export function getIndexablePosts(): Post[] {
-  return posts.filter(p => !p.noindex && p.title && p.title.length >= 3);
+  return Array.from(postBySlugMap.values()).filter(isPostIndexable);
 }
 
 export function getRedirectDestination(categorySlug: string, slug: string): string | null {

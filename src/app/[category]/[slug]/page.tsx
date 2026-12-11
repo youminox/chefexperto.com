@@ -12,6 +12,7 @@ import { getContextualAmazonProducts } from '@/lib/amazon';
 import {
   getAllPosts,
   getPostBySlug,
+  isPostIndexable,
   getRedirectDestination,
   getCategoryBySlug,
   getRelatedPosts,
@@ -48,6 +49,29 @@ export async function generateStaticParams() {
   }));
 }
 
+const CHEF_CTR_OVERRIDES: Record<string, { title: string; description: string }> = {
+  'receta-de-chupe-de-guatitas': {
+    title: 'Chupe de Guatitas a la Chilena: Receta Tradicional Paso a Paso',
+    description:
+      'Receta casera de chupe de guatitas chileno cremoso con pan remojado, queso gratinado y trucos de cocción para que la guatita quede tierna y sin olor.',
+  },
+  'receta-de-manjarate': {
+    title: 'Manjarate Casero en 15 Minutos: Receta Fácil con Capa de Chocolate',
+    description:
+      'Prepara el auténtico postre Manjarate chileno en casa: mousse suave de manjar (dulce de leche) con cubierta crujiente de chocolate y medidas exactas.',
+  },
+  'receta-de-aguardiente-antioqueno': {
+    title: 'Cómo se Hace el Aguardiente Antioqueño: Ingredientes y Receta',
+    description:
+      'Descubre los ingredientes del aguardiente antioqueño (caña de azúcar y esencia de anís), su proceso tradicional y cócteles colombianos paso a paso.',
+  },
+  'receta-de-tembleque-de-coco': {
+    title: 'Tembleque de Coco Puertorriqueño: Receta Cremosa con 5 Ingredientes',
+    description:
+      'Receta tradicional de tembleque boricua de coco firme y sedoso con canela: proporciones exactas de maicena y leche de coco para que nunca quede con grumos.',
+  },
+};
+
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { category: categorySlug, slug } = await params;
   const post = getPostBySlug(slug);
@@ -59,11 +83,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     return {};
   }
 
-  const effectiveTitle = post.seoTitle || post.title;
+  const override = CHEF_CTR_OVERRIDES[slug];
+  const effectiveTitle = override?.title || post.seoTitle || post.title;
   const titleConfig: Metadata['title'] =
     effectiveTitle.length <= 46 ? effectiveTitle : { absolute: effectiveTitle };
 
-  const description = post.excerpt
+  const description = override?.description
+    ? override.description
+    : post.excerpt
     ? post.excerpt.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 160)
     : generateExcerpt(post.content);
 
@@ -71,10 +98,12 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     ? `${SITE_URL}${encodeURI(getImageUrl(post.featuredImageUrl))}`
     : undefined;
 
+  const indexable = isPostIndexable(post);
+
   return {
     title: titleConfig,
     description,
-    ...(post.noindex
+    ...(!indexable
       ? {
           robots: {
             index: false,

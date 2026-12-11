@@ -49,12 +49,13 @@ export default function Footer() {
 
           {/* Legal Links */}
           <div>
-            <h3 className="text-white font-semibold text-lg mb-4">Legal</h3>
+            <h3 className="text-white font-semibold text-lg mb-4">Editorial y Legal</h3>
             <ul className="space-y-2 text-sm">
+              <li><Link href="/sobre-nosotros/" className="hover:text-red-400 transition-colors">Sobre Nosotros</Link></li>
+              <li><Link href="/hola-hablamos/" className="hover:text-red-400 transition-colors">Contacto</Link></li>
               <li><Link href="/privacy-policy/" className="hover:text-red-400 transition-colors">Política de Privacidad</Link></li>
               <li><Link href="/aviso-legal/" className="hover:text-red-400 transition-colors">Aviso Legal</Link></li>
               <li><Link href="/politica-de-cookies/" className="hover:text-red-400 transition-colors">Política de Cookies</Link></li>
-              <li><Link href="/hola-hablamos/" className="hover:text-red-400 transition-colors">Contacto</Link></li>
             </ul>
           </div>
         </div>
