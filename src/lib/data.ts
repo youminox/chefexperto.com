@@ -2,7 +2,10 @@ import postsBaseData from '../../data/posts.json';
 import postsExtraData from '../../data/posts-extra.json';
 import postsExpansion200Data from '../../data/posts-expansion-200.json';
 import categoriesData from '../../data/categories.json';
+import redirectsData from '../../data/redirects.json';
 import type { Post, Category } from './types';
+
+const redirectsMap: Record<string, string> = redirectsData as Record<string, string>;
 
 const posts: Post[] = [
   ...(postsExpansion200Data as Post[]),
@@ -20,6 +23,15 @@ for (const p of posts) {
 
 export function getAllPosts(): Post[] {
   return posts;
+}
+
+export function getIndexablePosts(): Post[] {
+  return posts.filter(p => !p.noindex && p.title && p.title.length >= 3);
+}
+
+export function getRedirectDestination(categorySlug: string, slug: string): string | null {
+  const fullPath = `/${categorySlug}/${slug}/`;
+  return redirectsMap[fullPath] || redirectsMap[slug] || null;
 }
 
 export function getPostBySlug(slug: string): Post | undefined {
@@ -61,7 +73,7 @@ export function getRecentPosts(limit: number = 12): Post[] {
   const selected: Post[] = [];
 
   for (const p of posts) {
-    if (featuredIds.has(p.slug)) continue;
+    if (p.noindex || featuredIds.has(p.slug)) continue;
     const count = catCounts.get(p.category) || 0;
     if (count >= 2) continue;
     selected.push(p);
@@ -69,19 +81,20 @@ export function getRecentPosts(limit: number = 12): Post[] {
     if (selected.length >= limit) break;
   }
 
-  return selected.length > 0 ? selected : posts.slice(0, limit);
+  return selected.length > 0 ? selected : posts.filter(p => !p.noindex).slice(0, limit);
 }
 
 export function getRelatedPosts(post: Post, limit: number = 4): Post[] {
-  const sameCategory = posts.filter(p => p.category === post.category);
-  if (sameCategory.length <= 1) return [];
+  const sameCategoryIndexable = posts.filter(p => p.category === post.category && !p.noindex);
+  const pool = sameCategoryIndexable.length > 1 ? sameCategoryIndexable : posts.filter(p => p.category === post.category);
+  if (pool.length <= 1) return [];
 
-  const currentIndex = sameCategory.findIndex(p => p.id === post.id);
+  const currentIndex = pool.findIndex(p => p.id === post.id);
   const startIndex = currentIndex >= 0 ? currentIndex + 1 : 0;
   const related: Post[] = [];
 
-  for (let i = 0; i < sameCategory.length - 1 && related.length < limit; i++) {
-    const candidate = sameCategory[(startIndex + i) % sameCategory.length];
+  for (let i = 0; i < pool.length && related.length < limit; i++) {
+    const candidate = pool[(startIndex + i) % pool.length];
     if (candidate.id !== post.id) {
       related.push(candidate);
     }
@@ -91,16 +104,17 @@ export function getRelatedPosts(post: Post, limit: number = 4): Post[] {
 }
 
 export function getContextualRelatedPosts(post: Post, limit: number = 3): Post[] {
-  const sameCategory = posts.filter(p => p.category === post.category);
-  if (sameCategory.length <= 1) return [];
+  const sameCategoryIndexable = posts.filter(p => p.category === post.category && !p.noindex);
+  const pool = sameCategoryIndexable.length > 1 ? sameCategoryIndexable : posts.filter(p => p.category === post.category);
+  if (pool.length <= 1) return [];
 
-  const currentIndex = sameCategory.findIndex(p => p.id === post.id);
+  const currentIndex = pool.findIndex(p => p.id === post.id);
   // Offset by +4 so contextual in-article links differ from bottom Related Posts
   const startIndex = currentIndex >= 0 ? currentIndex + 5 : 4;
   const related: Post[] = [];
 
-  for (let i = 0; i < sameCategory.length - 1 && related.length < limit; i++) {
-    const candidate = sameCategory[(startIndex + i) % sameCategory.length];
+  for (let i = 0; i < pool.length && related.length < limit; i++) {
+    const candidate = pool[(startIndex + i) % pool.length];
     if (candidate.id !== post.id) {
       related.push(candidate);
     }

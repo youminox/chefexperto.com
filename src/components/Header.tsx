@@ -22,6 +22,7 @@ const NAV_ITEMS = [
     label: 'Temas',
     href: '#',
     children: [
+      { label: 'Ingredientes y Sustitutos', slug: '', href: '/ingredientes/' },
       { label: 'Curiosidades', slug: '', href: '/curiosidades/' },
       { label: 'Reseñas', slug: '', href: '/resenas/' },
       { label: 'Técnicas de Cocina', slug: '', href: '/tecnicas/' },
@@ -69,9 +70,15 @@ export default function Header() {
                   </Link>
                 )}
 
-                {/* Dropdown */}
-                {item.children && openDropdown === item.label && (
-                  <div className="absolute top-full left-0 mt-0 w-52 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 animate-in fade-in duration-150">
+                {/* Dropdown — always rendered in SSR HTML so Googlebot crawls all category links */}
+                {item.children && (
+                  <div
+                    className={`absolute top-full left-0 mt-0 w-56 bg-white rounded-xl shadow-xl border border-gray-100 py-2 z-50 transition-all duration-150 ${
+                      openDropdown === item.label
+                        ? 'opacity-100 visible translate-y-0 pointer-events-auto'
+                        : 'opacity-0 invisible -translate-y-1 pointer-events-none group-hover:opacity-100 group-hover:visible group-hover:translate-y-0 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:visible group-focus-within:translate-y-0 group-focus-within:pointer-events-auto'
+                    }`}
+                  >
                     {item.children.map((child) => (
                       <Link
                         key={child.href}

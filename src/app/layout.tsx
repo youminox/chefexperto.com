@@ -45,12 +45,6 @@ export const metadata: Metadata = {
       'max-snippet': -1,
     },
   },
-  alternates: {
-    languages: {
-      'es': SITE_URL,
-      'x-default': SITE_URL,
-    },
-  },
   icons: {
     icon: '/favicon.ico',
   },
@@ -68,21 +62,23 @@ export default function RootLayout({
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: SITE_NAME,
-    url: SITE_URL,
+    url: `${SITE_URL}/`,
     description: SITE_DESCRIPTION,
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `https://www.google.com/search?q=site:chefexperto.com+{search_term_string}`,
-      "query-input": "required name=search_term_string",
-    },
+    inLanguage: "es",
   };
 
   const organizationSchema = {
     "@context": "https://schema.org",
     "@type": "Organization",
     name: SITE_NAME,
-    url: SITE_URL,
+    url: `${SITE_URL}/`,
     description: SITE_DESCRIPTION,
+    logo: {
+      "@type": "ImageObject",
+      url: `${SITE_URL}/logo.png`,
+      width: 512,
+      height: 512,
+    },
   };
 
   return (

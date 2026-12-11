@@ -12,6 +12,7 @@ import { getContextualAmazonProducts } from '@/lib/amazon';
 import {
   getAllPosts,
   getPostBySlug,
+  getRedirectDestination,
   getCategoryBySlug,
   getRelatedPosts,
   getContextualRelatedPosts,
@@ -48,23 +49,45 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { slug } = await params;
+  const { category: categorySlug, slug } = await params;
   const post = getPostBySlug(slug);
-  if (!post) return {};
+  if (!post) {
+    const dest = getRedirectDestination(categorySlug, slug);
+    if (dest) {
+      permanentRedirect(dest);
+    }
+    return {};
+  }
+
+  const effectiveTitle = post.seoTitle || post.title;
+  const titleConfig: Metadata['title'] =
+    effectiveTitle.length <= 46 ? effectiveTitle : { absolute: effectiveTitle };
 
   const description = post.excerpt
     ? post.excerpt.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 160)
     : generateExcerpt(post.content);
 
   const absoluteImageUrl = post.featuredImageUrl
-    ? `${SITE_URL}${getImageUrl(post.featuredImageUrl)}`
+    ? `${SITE_URL}${encodeURI(getImageUrl(post.featuredImageUrl))}`
     : undefined;
 
   return {
-    title: post.title,
+    title: titleConfig,
     description,
+    ...(post.noindex
+      ? {
+          robots: {
+            index: false,
+            follow: true,
+            googleBot: {
+              index: false,
+              follow: true,
+            },
+          },
+        }
+      : {}),
     openGraph: {
-      title: `${post.title} | ${SITE_NAME}`,
+      title: effectiveTitle,
       description,
       url: `${SITE_URL}/${post.category}/${post.slug}/`,
       type: 'article',
@@ -76,13 +99,173 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
     },
     twitter: {
       card: 'summary_large_image',
-      title: post.title,
+      title: effectiveTitle,
       description,
       ...(absoluteImageUrl && { images: [absoluteImageUrl] }),
     },
     alternates: {
       canonical: `${SITE_URL}/${post.category}/${post.slug}/`,
     },
+  };
+}
+
+const COOKWARE_SLUG_REGEX =
+  /(sarten|sartén|olla|cacerola|wok|plancha|antiadherente|teflon|teflón|ceramica|cerámica|hierro-fundido|acero-inoxidable|acero-al-carbono|freidora|horno)/i;
+
+function isCookwarePost(post: Post): boolean {
+  return COOKWARE_SLUG_REGEX.test(post.slug) || COOKWARE_SLUG_REGEX.test(post.title);
+}
+
+interface ExtractedRecipeData {
+  ingredients: string[];
+  instructions: { name?: string; text: string }[];
+  prepMinutes?: number;
+  cookMinutes?: number;
+  totalMinutes?: number;
+  servings?: string;
+}
+
+function stripTags(raw: string): string {
+  return raw
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function extractRecipeStructuredData(post: Post): ExtractedRecipeData | null {
+  const html = post.content || '';
+  if (!html) return null;
+
+  // Reject clearly non-recipe informational/health/equipment articles
+  const nonRecipeSlug =
+    /^(errores-|que-no-debes-comer|alimentos-|beneficios-|pros-y-contras|dieta-|ventajas-y-desventajas|comparativa-|comparacion-|diferencia-entre|como-limpiar|como-elegir|guia-completa-para-elegir|con-que-no-se-debe|ingredientes-que-no-debes|sustitutos-|como-reemplazar|cual-es-la-mejor-forma-de-conservar|cuanto-dura-)/i;
+  if (nonRecipeSlug.test(post.slug)) return null;
+
+  const ingredients: string[] = [];
+  const seenIng = new Set<string>();
+
+  // 1. Look for <ul> immediately after an "Ingredientes" / "Proporciones" heading
+  const ingHeadingRe =
+    /<h[23][^>]*>[^<]*(?:ingredientes|proporciones)[^<]*<\/h[23]>([\s\S]*?)(?=<h2\b|$)/gi;
+  let ingMatch: RegExpExecArray | null;
+  while ((ingMatch = ingHeadingRe.exec(html)) !== null) {
+    const block = ingMatch[1];
+    const ulMatch = block.match(/<ul[^>]*>([\s\S]*?)<\/ul>/i);
+    if (ulMatch) {
+      const liRe = /<li[^>]*>([\s\S]*?)<\/li>/gi;
+      let li: RegExpExecArray | null;
+      while ((li = liRe.exec(ulMatch[1])) !== null && ingredients.length < 25) {
+        const clean = stripTags(li[1]);
+        if (clean.length >= 3 && clean.length <= 180 && !seenIng.has(clean.toLowerCase())) {
+          seenIng.add(clean.toLowerCase());
+          ingredients.push(clean);
+        }
+      }
+    }
+  }
+
+  // Fallback: if slug starts with receta- and no heading matched, look for first <ul> whose items contain culinary measures
+  if (ingredients.length < 3 && (post.slug.startsWith('receta-') || RECIPE_CATEGORY_SLUGS.has(post.category))) {
+    const measureRe = /\b(\d+|media|medio|una|un|pizca|cucharad|taza|gramos|gr\b|g\b|ml\b|kg\b|litro|diente|ramita|hoja)/i;
+    const ulAllRe = /<ul[^>]*>([\s\S]*?)<\/ul>/gi;
+    let uMatch: RegExpExecArray | null;
+    while ((uMatch = ulAllRe.exec(html)) !== null) {
+      const candidateItems: string[] = [];
+      const liRe = /<li[^>]*>([\s\S]*?)<\/li>/gi;
+      let li: RegExpExecArray | null;
+      while ((li = liRe.exec(uMatch[1])) !== null) {
+        const clean = stripTags(li[1]);
+        if (clean.length >= 3 && clean.length <= 180) candidateItems.push(clean);
+      }
+      const measuredCount = candidateItems.filter(it => measureRe.test(it)).length;
+      if (candidateItems.length >= 3 && measuredCount >= 3) {
+        for (const it of candidateItems.slice(0, 25)) {
+          if (!seenIng.has(it.toLowerCase())) {
+            seenIng.add(it.toLowerCase());
+            ingredients.push(it);
+          }
+        }
+        break;
+      }
+    }
+  }
+
+  // 2. Extract recipeInstructions from <ol> or step-by-step section
+  const instructions: { name?: string; text: string }[] = [];
+  const stepHeadingRe =
+    /<h[23][^>]*>[^<]*(?:preparaci[oó]n|paso a paso|instrucciones|elaboraci[oó]n|ejecuci[oó]n|c[oó]mo\s+(?:hacer|preparar))[^<]*<\/h[23]>([\s\S]*?)(?=<h2\b|$)/gi;
+  let stepMatch: RegExpExecArray | null;
+  while ((stepMatch = stepHeadingRe.exec(html)) !== null && instructions.length < 2) {
+    const block = stepMatch[1];
+    const olMatch = block.match(/<ol[^>]*>([\s\S]*?)<\/ol>/i);
+    if (olMatch) {
+      const liRe = /<li[^>]*>([\s\S]*?)<\/li>/gi;
+      let li: RegExpExecArray | null;
+      while ((li = liRe.exec(olMatch[1])) !== null && instructions.length < 15) {
+        const clean = stripTags(li[1]);
+        if (clean.length >= 15) {
+          instructions.push({ text: clean });
+        }
+      }
+    } else {
+      const pRe = /<p[^>]*>([\s\S]*?)<\/p>/gi;
+      let pm: RegExpExecArray | null;
+      while ((pm = pRe.exec(block)) !== null && instructions.length < 12) {
+        const clean = stripTags(pm[1]);
+        if (clean.length >= 25) {
+          instructions.push({ text: clean });
+        }
+      }
+    }
+  }
+
+  // Fallback: first <ol> in the document if it looks like recipe steps
+  if (instructions.length < 2) {
+    const firstOl = html.match(/<ol[^>]*>([\s\S]*?)<\/ol>/i);
+    if (firstOl) {
+      const liRe = /<li[^>]*>([\s\S]*?)<\/li>/gi;
+      let li: RegExpExecArray | null;
+      while ((li = liRe.exec(firstOl[1])) !== null && instructions.length < 15) {
+        const clean = stripTags(li[1]);
+        if (clean.length >= 15) instructions.push({ text: clean });
+      }
+    }
+  }
+
+  if (ingredients.length < 3 || instructions.length < 2) {
+    return null;
+  }
+
+  // 3. Extract optional real times & servings from text/tables (never invent fake values)
+  const plainText = stripTags(html);
+  const parseMins = (pattern: RegExp): number | undefined => {
+    const m = plainText.match(pattern);
+    if (!m) return undefined;
+    const val = parseInt(m[1], 10);
+    if (!Number.isFinite(val) || val <= 0 || val > 720) return undefined;
+    return /hora/i.test(m[2] || '') ? val * 60 : val;
+  };
+
+  const prepMinutes = parseMins(/preparaci[oó]n[^0-9]{0,25}(\d{1,3})\s*(min|minutos|hora|horas)/i);
+  const cookMinutes = parseMins(/(?:cocci[oó]n|horneado)[^0-9]{0,25}(\d{1,3})\s*(min|minutos|hora|horas)/i);
+  const totalMinutes =
+    parseMins(/tiempo\s+total[^0-9]{0,25}(\d{1,3})\s*(min|minutos|hora|horas)/i) ||
+    (prepMinutes && cookMinutes ? prepMinutes + cookMinutes : undefined);
+
+  const servMatch = plainText.match(/(\d{1,2})\s*(porciones|personas|raciones)/i);
+  const servings = servMatch ? `${servMatch[1]} ${servMatch[2].toLowerCase()}` : undefined;
+
+  return {
+    ingredients,
+    instructions,
+    prepMinutes,
+    cookMinutes,
+    totalMinutes,
+    servings,
   };
 }
 
@@ -133,7 +316,8 @@ function resolveLayoutVariant(post: Post): ArticleLayoutVariant {
     slug.includes('reemplazar') ||
     slug.includes('sustitutos') ||
     cat === 'tips' ||
-    cat === 'curiosidades'
+    cat === 'curiosidades' ||
+    cat === 'ingredientes'
   ) {
     return 'clinica-culinaria-rescate';
   }
@@ -149,15 +333,7 @@ function resolveLayoutVariant(post: Post): ArticleLayoutVariant {
     return 'receta-precision';
   }
 
-  const variants: ArticleLayoutVariant[] = [
-    'receta-precision',
-    'duelo-comparativa',
-    'semaforo-conservacion',
-    'matriz-tiempos-temperatura',
-    'clinica-culinaria-rescate',
-    'atlas-gastronomico',
-  ];
-  return variants[Math.abs(post.id) % variants.length];
+  return 'clinica-culinaria-rescate';
 }
 
 function getBadgeLabel(post: Post, variant: ArticleLayoutVariant): string {
@@ -245,21 +421,63 @@ function splitContentAtThirdH2(htmlContent: string): [string, string | null] {
 function VariantTopModule({
   post,
   variant,
+  extractedRecipe,
 }: {
   post: Post;
   variant: ArticleLayoutVariant;
+  extractedRecipe: ExtractedRecipeData | null;
 }) {
   switch (variant) {
     case 'receta-precision': {
-      const meta = post.recipeMeta || {
-        prepTime: '15 min',
-        cookTime: '25 min',
-        totalTime: '40 min',
-        servings: '4 porciones',
-        temp: '180 °C (355 °F)',
-        difficulty: 'Media · Paso a paso',
-        calories: '340 kcal / porción',
-      };
+      const cards: { label: string; value: string; highlight?: boolean }[] = [];
+      if (post.recipeMeta?.prepTime || extractedRecipe?.prepMinutes) {
+        cards.push({
+          label: 'Preparación',
+          value: post.recipeMeta?.prepTime || `${extractedRecipe?.prepMinutes} min`,
+        });
+      }
+      if (post.recipeMeta?.cookTime || extractedRecipe?.cookMinutes) {
+        cards.push({
+          label: 'Cocción',
+          value: post.recipeMeta?.cookTime || `${extractedRecipe?.cookMinutes} min`,
+        });
+      }
+      if (post.recipeMeta?.totalTime || extractedRecipe?.totalMinutes) {
+        cards.push({
+          label: 'Tiempo Total',
+          value: post.recipeMeta?.totalTime || `${extractedRecipe?.totalMinutes} min`,
+        });
+      }
+      if (post.recipeMeta?.servings || extractedRecipe?.servings) {
+        cards.push({
+          label: 'Rendimiento',
+          value: post.recipeMeta?.servings || extractedRecipe?.servings || '',
+        });
+      }
+      if (post.recipeMeta?.temp) {
+        cards.push({ label: 'Temperatura', value: post.recipeMeta.temp });
+      }
+      if (post.recipeMeta?.calories) {
+        cards.push({ label: 'Aporte Est.', value: post.recipeMeta.calories, highlight: true });
+      }
+      if (extractedRecipe && cards.length < 3) {
+        cards.push({
+          label: 'Ingredientes',
+          value: `${extractedRecipe.ingredients.length} elementos`,
+        });
+        cards.push({
+          label: 'Pasos',
+          value: `${extractedRecipe.instructions.length} etapas`,
+        });
+      }
+      if (cards.length === 0) {
+        cards.push(
+          { label: 'Categoría', value: post.categoryName },
+          { label: 'Formato', value: 'Guía paso a paso' },
+          { label: 'Nivel', value: 'Cocina en casa', highlight: true }
+        );
+      }
+
       return (
         <div className="my-6 rounded-2xl border-2 border-red-200 bg-gradient-to-br from-red-950 via-red-900 to-amber-950 p-5 md:p-6 text-white shadow-md">
           <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-white/15">
@@ -267,57 +485,87 @@ function VariantTopModule({
               🍳 Ficha Técnica de Cocina Profesional
             </span>
             <span className="text-xs font-bold text-red-200">
-              ✓ Proporciones y Temperaturas Verificadas
+              ✓ Guía Revisada por {SITE_NAME}
             </span>
           </div>
-          <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div className="rounded-xl bg-white/10 p-3 border border-white/10">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 block">
-                Preparación
-              </span>
-              <p className="mt-1 text-sm font-extrabold text-white">{meta.prepTime}</p>
-            </div>
-            <div className="rounded-xl bg-white/10 p-3 border border-white/10">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 block">
-                Cocción
-              </span>
-              <p className="mt-1 text-sm font-extrabold text-white">{meta.cookTime}</p>
-            </div>
-            <div className="rounded-xl bg-white/10 p-3 border border-white/10">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 block">
-                Tiempo Total
-              </span>
-              <p className="mt-1 text-sm font-extrabold text-white">{meta.totalTime}</p>
-            </div>
-            <div className="rounded-xl bg-white/10 p-3 border border-white/10">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 block">
-                Rendimiento
-              </span>
-              <p className="mt-1 text-sm font-extrabold text-white">{meta.servings}</p>
-            </div>
-            <div className="rounded-xl bg-white/10 p-3 border border-white/10">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 block">
-                Temperatura
-              </span>
-              <p className="mt-1 text-xs font-extrabold text-white">{meta.temp}</p>
-            </div>
-            <div className="rounded-xl bg-amber-500/20 p-3 border border-amber-300/30">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-amber-200 block">
-                Aporte Est.
-              </span>
-              <p className="mt-1 text-xs font-extrabold text-white">{meta.calories}</p>
-            </div>
+          <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+            {cards.slice(0, 6).map(card => (
+              <div
+                key={card.label}
+                className={
+                  card.highlight
+                    ? 'rounded-xl bg-amber-500/20 p-3 border border-amber-300/30'
+                    : 'rounded-xl bg-white/10 p-3 border border-white/10'
+                }
+              >
+                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300 block">
+                  {card.label}
+                </span>
+                <p className="mt-1 text-sm font-extrabold text-white">{card.value}</p>
+              </div>
+            ))}
           </div>
         </div>
       );
     }
 
     case 'duelo-comparativa': {
+      const cookware = isCookwarePost(post);
+      if (!cookware) {
+        return (
+          <div className="my-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 md:p-6 shadow-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-red-800">
+                ⚖️ Análisis Comparativo Culinario • {SITE_NAME}
+              </span>
+              <span className="text-xs font-bold text-slate-500">
+                Sabor & Textura · Aplicación Práctica · Equilibrio Técnico
+              </span>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-3">
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <span className="text-[11px] font-extrabold uppercase text-red-800 block">
+                  1. Perfil Sensorial
+                </span>
+                <p className="mt-1 text-xs font-bold text-slate-900">
+                  Sabor, aroma y textura final en el plato
+                </p>
+                <p className="mt-1 text-[11px] text-slate-600 leading-relaxed">
+                  Comparamos cómo se comporta cada alternativa en preparaciones reales de casa.
+                </p>
+              </div>
+              <div className="rounded-xl border border-slate-200 bg-white p-4">
+                <span className="text-[11px] font-extrabold uppercase text-amber-800 block">
+                  2. Uso Práctico
+                </span>
+                <p className="mt-1 text-xs font-bold text-slate-900">
+                  Cuándo elegir cada opción en tu cocina
+                </p>
+                <p className="mt-1 text-[11px] text-slate-600 leading-relaxed">
+                  Criterios claros según receta, técnica disponible y presupuesto diario.
+                </p>
+              </div>
+              <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
+                <span className="text-[11px] font-extrabold uppercase text-emerald-900 block">
+                  3. Veredicto del Chef
+                </span>
+                <p className="mt-1 text-xs font-bold text-slate-900">
+                  Equilibrio técnico y conservación
+                </p>
+                <p className="mt-1 text-[11px] text-emerald-950/90 leading-relaxed">
+                  Recomendaciones honestas basadas en resultados reproducibles y sin mitos.
+                </p>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
       return (
         <div className="my-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 md:p-6 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <span className="text-xs font-extrabold uppercase tracking-wider text-red-800">
-              🏆 Evaluación de Laboratorio Culinario • {SITE_NAME}
+              🏆 Evaluación de Equipamiento Culinario • {SITE_NAME}
             </span>
             <span className="text-xs font-bold text-slate-500">
               Conductividad Térmica · Durabilidad · Seguridad Alimentaria
@@ -330,16 +578,16 @@ function VariantTopModule({
                   🥇 Elección de Chef Profesional
                 </span>
                 <span className="rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-black text-white">
-                  9.7 / 10
+                  Uso Intensivo
                 </span>
               </div>
-              <h2 className="mt-2 text-sm font-extrabold text-slate-900">
+              <p className="mt-2 text-sm font-extrabold text-slate-900">
                 Máxima Retención Térmica y Vida Útil Extendida
-              </h2>
+              </p>
               <ul className="mt-2 space-y-1 text-xs text-emerald-950 font-medium">
                 <li>✓ Distribución uniforme de calor sin puntos fríos</li>
-                <li>✓ 100% libre de PFOA, PTFE, plomo y cadmio</li>
-                <li>✓ Mejor costo por año de uso intensivo en casa</li>
+                <li>✓ Materiales inertes libres de recubrimientos con PFOA/PFAS</li>
+                <li>✓ Mejor relación costo-durabilidad en uso diario</li>
               </ul>
             </div>
             <div className="rounded-xl border border-slate-200 bg-white p-4">
@@ -348,14 +596,14 @@ function VariantTopModule({
                   🥈 Alternativa Práctica / Uso Ligero
                 </span>
                 <span className="rounded-lg bg-slate-800 px-2.5 py-1 text-xs font-black text-white">
-                  8.6 / 10
+                  Uso Diario
                 </span>
               </div>
-              <h2 className="mt-2 text-sm font-extrabold text-slate-900">
-                Opción Rápida para Cocciones Suaves y BajoPeso
-              </h2>
+              <p className="mt-2 text-sm font-extrabold text-slate-900">
+                Opción Ágil para Cocciones Suaves y Bajo Peso
+              </p>
               <ul className="mt-2 space-y-1 text-xs text-slate-600 font-medium">
-                <li>• Calentamiento rápido para preparaciones de diario</li>
+                <li>• Calentamiento rápido para preparaciones cotidianas</li>
                 <li>• Requiere control de llama media y utensilios de silicona</li>
                 <li>• Ideal para cocinas compactas o principiantes</li>
               </ul>
@@ -610,6 +858,10 @@ export default async function ArticlePage({ params }: { params: Params }) {
   const post = getPostBySlug(slug);
 
   if (!post) {
+    const dest = getRedirectDestination(categorySlug, slug);
+    if (dest) {
+      permanentRedirect(dest);
+    }
     notFound();
   }
 
@@ -625,6 +877,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
   const { processedHtml, toc } = injectHeadingIdsAndExtractToc(post.content);
   const [firstHalfContent, secondHalfContent] = splitContentAtThirdH2(processedHtml);
   const faqPairs = extractFaqPairs(post.content);
+  const extractedRecipe = extractRecipeStructuredData(post);
   const amazonContext = getContextualAmazonProducts(post.slug, post.category, post.title);
 
   const wordCount = post.content.replace(/<[^>]*>/g, ' ').split(/\s+/).filter(Boolean).length;
@@ -637,7 +890,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
   ];
 
   const absoluteImageUrl = post.featuredImageUrl
-    ? `${SITE_URL}${getImageUrl(post.featuredImageUrl)}`
+    ? `${SITE_URL}${encodeURI(getImageUrl(post.featuredImageUrl))}`
     : undefined;
 
   const cleanDescription = post.excerpt
@@ -654,12 +907,18 @@ export default async function ArticlePage({ params }: { params: Params }) {
     author: {
       "@type": "Organization",
       name: SITE_NAME,
-      url: SITE_URL,
+      url: `${SITE_URL}/`,
     },
     publisher: {
       "@type": "Organization",
       name: SITE_NAME,
-      url: SITE_URL,
+      url: `${SITE_URL}/`,
+      logo: {
+        "@type": "ImageObject",
+        url: `${SITE_URL}/logo.png`,
+        width: 512,
+        height: 512,
+      },
     },
     mainEntityOfPage: {
       "@type": "WebPage",
@@ -674,35 +933,45 @@ export default async function ArticlePage({ params }: { params: Params }) {
     description: cleanDescription,
   };
 
-  const isRecipePost =
-    variant === 'receta-precision' ||
-    RECIPE_CATEGORY_SLUGS.has(post.category) ||
-    post.slug.startsWith('receta-');
-
-  const recipeSchema = isRecipePost
-    ? {
-        "@context": "https://schema.org",
-        "@type": "Recipe",
-        name: post.title,
-        description: cleanDescription,
-        ...(absoluteImageUrl && { image: [absoluteImageUrl] }),
-        author: {
-          "@type": "Organization",
-          name: SITE_NAME,
-        },
-        datePublished: post.date,
-        prepTime: "PT15M",
-        cookTime: "PT25M",
-        totalTime: "PT40M",
-        recipeYield: post.recipeMeta?.servings || "4 porciones",
-        recipeCategory: post.categoryName,
-        recipeCuisine: post.recipeMeta?.cuisine || post.categoryName,
-        nutrition: {
-          "@type": "NutritionInformation",
-          calories: post.recipeMeta?.calories || "340 calories",
-        },
-      }
-    : null;
+  // Valid Recipe JSON-LD ONLY when real ingredients (>=3) and instructions (>=2) are extracted
+  const recipeSchema =
+    extractedRecipe && extractedRecipe.ingredients.length >= 3 && extractedRecipe.instructions.length >= 2
+      ? {
+          "@context": "https://schema.org",
+          "@type": "Recipe",
+          name: post.title,
+          description: cleanDescription,
+          ...(absoluteImageUrl && { image: [absoluteImageUrl] }),
+          author: {
+            "@type": "Organization",
+            name: SITE_NAME,
+            url: `${SITE_URL}/`,
+          },
+          datePublished: post.date,
+          ...(extractedRecipe.prepMinutes && { prepTime: `PT${extractedRecipe.prepMinutes}M` }),
+          ...(extractedRecipe.cookMinutes && { cookTime: `PT${extractedRecipe.cookMinutes}M` }),
+          ...(extractedRecipe.totalMinutes && { totalTime: `PT${extractedRecipe.totalMinutes}M` }),
+          ...(extractedRecipe.servings || post.recipeMeta?.servings
+            ? { recipeYield: post.recipeMeta?.servings || extractedRecipe.servings }
+            : {}),
+          recipeCategory: post.categoryName,
+          recipeCuisine: post.recipeMeta?.cuisine || post.categoryName,
+          recipeIngredient: extractedRecipe.ingredients,
+          recipeInstructions: extractedRecipe.instructions.map((step, i) => ({
+            "@type": "HowToStep",
+            position: i + 1,
+            text: step.text,
+          })),
+          ...(post.recipeMeta?.calories
+            ? {
+                nutrition: {
+                  "@type": "NutritionInformation",
+                  calories: post.recipeMeta.calories,
+                },
+              }
+            : {}),
+        }
+      : null;
 
   const faqSchema =
     faqPairs.length > 0
@@ -804,7 +1073,7 @@ export default async function ArticlePage({ params }: { params: Params }) {
                 )}
 
                 {/* Polymorphic Archetype Top Module (Layouts A-F) */}
-                <VariantTopModule post={post} variant={variant} />
+                <VariantTopModule post={post} variant={variant} extractedRecipe={extractedRecipe} />
 
                 {/* Key Takeaways & Interactive TOC Grid */}
                 <div className="my-6 grid gap-4 md:grid-cols-2">
@@ -852,13 +1121,15 @@ export default async function ArticlePage({ params }: { params: Params }) {
                   dangerouslySetInnerHTML={{ __html: firstHalfContent }}
                 />
 
-                {/* Tarjeta Contextual Amazon Afiliados (In-Article) */}
-                <AmazonAffiliateBox
-                  variant="inline"
-                  sectionTitle={amazonContext.sectionTitle}
-                  sectionSubtitle={amazonContext.sectionSubtitle}
-                  products={amazonContext.products}
-                />
+                {/* Tarjeta Contextual Amazon Afiliados (In-Article solo en guías extensas >= 650 palabras) */}
+                {wordCount >= 650 && (
+                  <AmazonAffiliateBox
+                    variant="inline"
+                    sectionTitle={amazonContext.sectionTitle}
+                    sectionSubtitle={amazonContext.sectionSubtitle}
+                    products={amazonContext.products}
+                  />
+                )}
 
                 {/* Contextual Internal Links Box */}
                 {secondHalfContent && contextualPosts.length > 0 && (

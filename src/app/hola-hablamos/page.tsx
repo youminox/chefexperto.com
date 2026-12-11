@@ -2,8 +2,6 @@ import { Metadata } from 'next';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
-import AmazonAffiliateBox from '@/components/AmazonAffiliateBox';
-import { getContextualAmazonProducts } from '@/lib/amazon';
 import pagesData from '../../../data/pages.json';
 import { SITE_NAME, SITE_URL } from '@/lib/data';
 
@@ -20,11 +18,6 @@ export default function ContactPage() {
     { label: 'Inicio', href: '/' },
     { label: '¡Hola! ¿Hablamos?' },
   ];
-  const amazonContext = getContextualAmazonProducts(
-    'utensilios',
-    'utensilios',
-    'Equipamiento Culinario Recomendado por Chef Experto'
-  );
 
   return (
     <>
@@ -46,14 +39,21 @@ export default function ContactPage() {
               </div>
             )}
 
-            <div className="mt-10">
-              <AmazonAffiliateBox
-                variant="showcase"
-                sectionTitle={amazonContext.sectionTitle}
-                sectionSubtitle={amazonContext.sectionSubtitle}
-                products={amazonContext.products}
-              />
-            </div>
+            <section className="mt-10 pt-8 border-t border-gray-200 space-y-4 text-sm text-gray-700 leading-relaxed">
+              <h2 className="text-xl font-bold text-gray-900">
+                Sobre Nuestro Equipo Editorial y Metodología Culinaria
+              </h2>
+              <p>
+                En <strong>{SITE_NAME}</strong> redactamos y revisamos cada receta, tabla de tiempos, sustitución de ingredientes y comparativa de utensilios con criterios verificables de cocina profesional y seguridad alimentaria: temperaturas internas exactas en °C/°F, equivalencias en gramos y estándares de cadena de frío.
+              </p>
+              <p>
+                ¿Detectaste un error en una proporción, quieres sugerir una receta tradicional o proponer una colaboración editorial? Escríbenos a{' '}
+                <a href="mailto:contacto@chefexperto.com" className="font-semibold text-red-700 hover:underline">
+                  contacto@chefexperto.com
+                </a>
+                .
+              </p>
+            </section>
           </div>
         </div>
       </main>

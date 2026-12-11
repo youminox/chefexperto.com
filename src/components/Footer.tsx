@@ -37,6 +37,7 @@ export default function Footer() {
           <div>
             <h3 className="text-white font-semibold text-lg mb-4">Temas de Cocina</h3>
             <ul className="space-y-2 text-sm">
+              <li><Link href="/ingredientes/" className="hover:text-red-400 transition-colors">Ingredientes y Sustitutos</Link></li>
               <li><Link href="/curiosidades/" className="hover:text-red-400 transition-colors">Curiosidades</Link></li>
               <li><Link href="/resenas/" className="hover:text-red-400 transition-colors">Reseñas</Link></li>
               <li><Link href="/tecnicas/" className="hover:text-red-400 transition-colors">Técnicas de Cocina</Link></li>

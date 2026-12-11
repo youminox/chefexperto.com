@@ -108,6 +108,11 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       {
+        source: '/wp-content/uploads/:year/:month/:file',
+        destination: '/images/:file',
+        permanent: true,
+      },
+      {
         source: '/comments/:path*',
         destination: '/',
         permanent: true,

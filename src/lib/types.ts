@@ -37,6 +37,8 @@ export interface Post {
   readTime?: string;
   keyTakeaways?: string[];
   recipeMeta?: RecipeMeta;
+  noindex?: boolean;
+  seoTitle?: string;
 }
 
 export interface Category {
