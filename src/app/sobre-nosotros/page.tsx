@@ -27,10 +27,11 @@ export default function SobreNosotrosPage() {
       '@type': 'Organization',
       name: SITE_NAME,
       url: `${SITE_URL}/`,
-      email: 'contacto@chefexperto.com',
+      email: 'info@charlielingan.com',
       founder: {
         '@type': 'Person',
-        name: 'Carlos Lingan Borja',
+        name: 'Carlos Eden Lingan Borja',
+        alternateName: 'Charlie Lingan',
       },
     },
   };
@@ -78,7 +79,11 @@ export default function SobreNosotrosPage() {
                 Transparencia, Titularidad y Afiliados
               </h2>
               <p>
-                Este sitio web es editado y gestionado por <strong>Carlos Lingan Borja</strong> (Lima, Perú). {SITE_NAME} se financia mediante publicidad display (Google AdSense) y la participación en el Programa de Afiliados de Amazon, lo que nos permite mantener todo el recetario y guías técnicas gratuitos sin coste extra para el lector.
+                Este sitio web es editado y gestionado por{' '}
+                <Link href="/carlos-eden-lingan-borja/" className="font-semibold text-red-700 hover:underline">
+                  CARLOS EDEN LINGAN BORJA
+                </Link>{' '}
+                (Charlie Lingan, Lima, Perú). {SITE_NAME} se financia mediante publicidad display (Google AdSense) y la participación en el Programa de Afiliados de Amazon, lo que nos permite mantener todo el recetario y guías técnicas gratuitos sin coste extra para el lector.
               </p>
               <p>
                 Si deseas sugerir una receta, reportar una corrección en tiempos o proporciones o proponer una colaboración editorial, visita nuestra página de{' '}
@@ -86,8 +91,8 @@ export default function SobreNosotrosPage() {
                   Contacto
                 </Link>{' '}
                 o escríbenos a{' '}
-                <a href="mailto:contacto@chefexperto.com" className="font-semibold text-red-700 hover:underline">
-                  contacto@chefexperto.com
+                <a href="mailto:info@charlielingan.com" className="font-semibold text-red-700 hover:underline">
+                  info@charlielingan.com
                 </a>
                 . También puedes consultar nuestro{' '}
                 <Link href="/aviso-legal/" className="font-semibold text-red-700 hover:underline">

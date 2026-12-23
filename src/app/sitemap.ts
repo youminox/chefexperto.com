@@ -86,6 +86,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
     },
     {
+      url: `${SITE_URL}/carlos-eden-lingan-borja/`,
+      lastModified: STATIC_LAST_MODIFIED,
+      changeFrequency: 'monthly',
+      priority: 0.6,
+    },
+    {
       url: `${SITE_URL}/hola-hablamos/`,
       lastModified: STATIC_LAST_MODIFIED,
       changeFrequency: 'yearly',

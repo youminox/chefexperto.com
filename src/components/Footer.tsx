@@ -60,8 +60,18 @@ export default function Footer() {
           </div>
         </div>
 
-        <div className="border-t border-gray-800 mt-12 pt-8 text-sm text-center text-gray-500">
-          <p>&copy; 2024-{currentYear} Chef Experto. Todos los derechos reservados.</p>
+        <div className="border-t border-gray-800 mt-12 pt-8 text-sm text-center text-gray-400 space-y-2">
+          <p className="text-gray-300">
+            Esta web es Propiedad de{' '}
+            <Link
+              href="/carlos-eden-lingan-borja/"
+              className="font-semibold text-white hover:text-red-400 underline underline-offset-4 transition-colors"
+            >
+              CARLOS EDEN LINGAN BORJA
+            </Link>
+            .
+          </p>
+          <p className="text-gray-500">&copy; 2024-{currentYear} Chef Experto. Todos los derechos reservados.</p>
         </div>
       </div>
     </footer>

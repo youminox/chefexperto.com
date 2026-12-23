@@ -35,7 +35,7 @@ export default function ContactPage() {
               <div className="article-content">
                 <p>¿Tienes alguna pregunta sobre recetas, utensilios de cocina o nuestro contenido? ¡Nos encantaría escucharte!</p>
                 <p>Puedes contactarnos a través de correo electrónico y te responderemos lo antes posible.</p>
-                <p><strong>Email:</strong> contacto@chefexperto.com</p>
+                <p><strong>Email:</strong> info@charlielingan.com</p>
               </div>
             )}
 
@@ -48,8 +48,8 @@ export default function ContactPage() {
               </p>
               <p>
                 ¿Detectaste un error en una proporción, quieres sugerir una receta tradicional o proponer una colaboración editorial? Escríbenos a{' '}
-                <a href="mailto:contacto@chefexperto.com" className="font-semibold text-red-700 hover:underline">
-                  contacto@chefexperto.com
+                <a href="mailto:info@charlielingan.com" className="font-semibold text-red-700 hover:underline">
+                  info@charlielingan.com
                 </a>
                 .
               </p>
