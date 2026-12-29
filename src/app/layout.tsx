@@ -4,6 +4,7 @@ import "./globals.css";
 import { SITE_NAME, SITE_DESCRIPTION, SITE_URL, ADSENSE_ID, GA_ID } from "@/lib/data";
 import ChefChatWidget from "@/components/ChefChatWidget";
 import Script from "next/script";
+import AmazonClickTracker from "./AmazonClickTracker";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -120,6 +121,7 @@ export default function RootLayout({
             gtag('config', '${GA_ID}');
           `}
         </Script>
+              <AmazonClickTracker />
       </body>
     </html>
   );
