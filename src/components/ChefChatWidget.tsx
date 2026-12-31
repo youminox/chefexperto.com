@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import { CHAT_ENDPOINT, OPEN_CHAT_EVENT } from "@/lib/chat-constants";
+import { detectUserAmazonRegion, type AmazonStoreRegion } from "@/lib/amazon";
 
 const STORAGE_VISITOR_KEY = "ce_chat_visitor_v1";
 const STORAGE_SESSION_KEY = "ce_chat_session_v1";
@@ -23,11 +24,32 @@ export interface ChatArticleCard {
   excerpt: string;
 }
 
+export interface ChatProductCard {
+  id: string;
+  asin?: string | null;
+  badge: string;
+  title: string;
+  subtitle?: string;
+  url: string;
+  ctaLabel: string;
+  image?: string | null;
+  price_display?: string | null;
+  list_price_display?: string | null;
+  savings_percentage?: number | null;
+  in_stock?: boolean | null;
+  is_out_of_stock?: boolean | null;
+  live?: boolean;
+  region?: AmazonStoreRegion;
+  storeName?: string;
+  fetched_at?: string | null;
+}
+
 interface ChatMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
   recommendedArticles?: ChatArticleCard[];
+  recommendedProducts?: ChatProductCard[];
   suggestedOptions?: string[];
   createdAt: string;
 }
@@ -45,6 +67,31 @@ const INITIAL_QUICK_OPTIONS = [
 const DEFAULT_WELCOME =
   "¡Hola! 👋 Soy tu Chef y Asesor Culinario IA de Chef Experto. Pregúntame sobre nuestras recetas verificadas del mundo, sustitutos de ingredientes, técnicas de cocina, tiempos de cocción o reseñas de sartenes y utensilios.";
 
+function ChatProductImage({ src, alt }: { src?: string | null; alt: string }) {
+  const [failed, setFailed] = useState(false);
+
+  if (!src || failed) {
+    return (
+      <div className="w-16 h-16 rounded-xl bg-amber-50 border border-amber-200 flex items-center justify-center shrink-0 text-xl">
+        🍳
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-16 h-16 rounded-xl bg-white border border-amber-200/90 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt={alt}
+        loading="lazy"
+        onError={() => setFailed(true)}
+        className="w-full h-full object-contain"
+      />
+    </div>
+  );
+}
+
 export default function ChefChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
   const [isEnabled, setIsEnabled] = useState(true);
@@ -55,12 +102,15 @@ export default function ChefChatWidget() {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [amazonRegion, setAmazonRegion] = useState<AmazonStoreRegion>("ES");
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const pendingPromptRef = useRef<string | null>(null);
 
   useEffect(() => {
+    setAmazonRegion(detectUserAmazonRegion());
+
     try {
       let vid = localStorage.getItem(STORAGE_VISITOR_KEY);
       if (!vid) {
@@ -186,6 +236,7 @@ export default function ChefChatWidget() {
             mode: "chat",
             session_id: sessionId,
             visitor_id: visitorId,
+            region: amazonRegion,
             message: trimmed,
             history: historyPayload.slice(0, -1),
             page_url:
@@ -212,6 +263,9 @@ export default function ChefChatWidget() {
           recommendedArticles: Array.isArray(data.recommended_articles)
             ? data.recommended_articles
             : [],
+          recommendedProducts: Array.isArray(data.recommended_products)
+            ? data.recommended_products
+            : [],
           suggestedOptions: Array.isArray(data.suggested_options)
             ? data.suggested_options
             : [],
@@ -233,7 +287,7 @@ export default function ChefChatWidget() {
         setIsLoading(false);
       }
     },
-    [isLoading, messages, persistMessages, sessionId, visitorId]
+    [amazonRegion, isLoading, messages, persistMessages, sessionId, visitorId]
   );
 
   useEffect(() => {
@@ -461,6 +515,107 @@ export default function ChefChatWidget() {
                       <div className="rounded-2xl rounded-tl-sm bg-white border border-[#f3d5ce] p-3.5 text-[13.5px] text-[#1f2937] shadow-xs">
                         {renderFormattedContent(msg.content)}
                       </div>
+
+                      {/* Recommended Amazon Equipment / Products Cards */}
+                      {msg.recommendedProducts &&
+                        msg.recommendedProducts.length > 0 && (
+                          <div className="space-y-2">
+                            <p className="text-[10px] font-extrabold uppercase tracking-wider text-amber-900 px-0.5">
+                              🛒 Equipamiento recomendado en Amazon
+                            </p>
+                            {msg.recommendedProducts.map((prod) => {
+                              const showLiveESPrice =
+                                prod.region === "ES" &&
+                                prod.live === true &&
+                                Boolean(prod.price_display);
+                              const showSavings =
+                                showLiveESPrice &&
+                                typeof prod.savings_percentage === "number" &&
+                                prod.savings_percentage > 0;
+                              const showListPrice =
+                                showLiveESPrice &&
+                                Boolean(prod.list_price_display) &&
+                                prod.list_price_display !== prod.price_display;
+
+                              return (
+                                <div
+                                  key={prod.id + (prod.asin || "")}
+                                  className="rounded-2xl bg-gradient-to-b from-[#fffdf8] to-white border border-amber-300/90 p-3 shadow-xs hover:border-amber-500 transition-all"
+                                >
+                                  <div className="flex items-start gap-2.5">
+                                    <ChatProductImage
+                                      src={
+                                        prod.region === "ES" && prod.live
+                                          ? prod.image
+                                          : null
+                                      }
+                                      alt={prod.title}
+                                    />
+                                    <div className="min-w-0 flex-1">
+                                      <span className="inline-block rounded-full bg-amber-100 border border-amber-300/80 px-2 py-0.5 text-[10px] font-extrabold text-amber-950 leading-tight mb-1">
+                                        {prod.badge}
+                                      </span>
+                                      <h4 className="font-extrabold text-xs text-[#111827] line-clamp-2 leading-snug">
+                                        {prod.title}
+                                      </h4>
+
+                                      {showLiveESPrice && (
+                                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                          <span className="text-sm font-extrabold text-gray-950">
+                                            {prod.price_display}
+                                          </span>
+                                          {showListPrice && (
+                                            <span className="text-[10px] text-gray-400 line-through">
+                                              {prod.list_price_display}
+                                            </span>
+                                          )}
+                                          {showSavings && (
+                                            <span className="rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                                              -{prod.savings_percentage}%
+                                            </span>
+                                          )}
+                                        </div>
+                                      )}
+
+                                      {prod.region === "ES" &&
+                                        prod.live === true &&
+                                        (prod.is_out_of_stock ? (
+                                          <span className="mt-1 inline-block text-[10px] font-bold text-amber-800">
+                                            ⚠️ Temporalmente sin stock
+                                          </span>
+                                        ) : prod.in_stock &&
+                                          prod.price_display ? (
+                                          <span className="mt-0.5 inline-block text-[10px] font-bold text-emerald-700">
+                                            ✓ En stock
+                                          </span>
+                                        ) : null)}
+                                    </div>
+                                  </div>
+
+                                  <a
+                                    href={prod.url}
+                                    target="_blank"
+                                    rel="nofollow sponsored noopener noreferrer"
+                                    onClick={() =>
+                                      trackArticleClick(prod.url, {
+                                        slug: prod.id,
+                                        title: prod.title,
+                                        category: "amazon-product",
+                                      })
+                                    }
+                                    className="mt-2.5 w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-gray-950 font-extrabold text-xs py-2 px-3 transition-colors shadow-2xs"
+                                  >
+                                    <span>
+                                      {prod.ctaLabel ||
+                                        `Ver en ${prod.storeName || "Amazon"}`}
+                                    </span>
+                                    <span aria-hidden="true">→</span>
+                                  </a>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
 
                       {/* Recommended Article/Recipe Cards */}
                       {msg.recommendedArticles &&

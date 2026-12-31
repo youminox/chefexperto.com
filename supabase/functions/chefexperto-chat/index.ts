@@ -15,6 +15,11 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 
 const SITE = "https://chefexperto.com";
 const ALLOWED_MODELS = ["gpt-4o-mini", "gpt-4o"];
+const AMAZON_TAG_ES = "chefexperto-21";
+const AMAZON_TAG_US = "chefexperto-20";
+const AMAZON_PRODUCTS_URL = SUPABASE_URL
+  ? `${SUPABASE_URL.replace(/\/+$/, "")}/functions/v1/amazon-products`
+  : "https://ehwjvuhbimqakvzqbvvg.supabase.co/functions/v1/amazon-products";
 
 export interface ArticleRow {
   slug: string;
@@ -35,6 +40,308 @@ export interface ArticleCard {
   image: string;
   excerpt: string;
 }
+
+interface CuratedKitchenProduct {
+  id: string;
+  badge: string;
+  title: string;
+  subtitle: string;
+  asinES?: string;
+  asinUS?: string;
+  queryES: string;
+  queryUS: string;
+  ctaLabel: string;
+  keywords: string[];
+}
+
+export interface ChatProductCard {
+  id: string;
+  asin: string | null;
+  badge: string;
+  title: string;
+  subtitle: string;
+  url: string;
+  ctaLabel: string;
+  image: string | null;
+  price_display: string | null;
+  list_price_display: string | null;
+  savings_percentage: number | null;
+  in_stock: boolean | null;
+  is_out_of_stock: boolean | null;
+  live: boolean;
+  region: "ES" | "US";
+  storeName: string;
+  fetched_at: string | null;
+}
+
+const KITCHEN_CATALOG: CuratedKitchenProduct[] = [
+  {
+    id: "ceramic-nonstick-pan",
+    badge: "🏆 #1 Más Vendida Sin Teflón ni PFAS",
+    title: "Sartén Antiadherente de Cerámica Saludable (Libre de PFAS y PFOA)",
+    subtitle: "Recubrimiento cerámico mineral con base de inducción rápida para cocina diaria.",
+    queryES: "sarten ceramica sin teflon libre de PFAS PFOA induccion",
+    queryUS: "ceramic nonstick frying pan PFAS free healthy skillet",
+    ctaLabel: "Ver precio en Amazon",
+    keywords: [
+      "sarten", "sartenes", "antiadherente", "ceramica", "teflon", "xylan", "pfas", "pfoa",
+      "sin teflon", "huevo", "tortilla", "pescado", "diaria", "saludable"
+    ],
+  },
+  {
+    id: "stainless-triply-pan",
+    badge: "👨‍🍳 Favorita de los Chefs Profesionales",
+    title: "Sartén de Acero Inoxidable 18/10 Tricapa (Tri-Ply) Profesional",
+    subtitle: "Distribución térmica uniforme de borde a borde para sellado Maillard perfecto.",
+    queryES: "sarten acero inoxidable 18/10 tricapa profesional induccion",
+    queryUS: "tri-ply stainless steel frying pan skillet 12 inch",
+    ctaLabel: "Ver oferta en Amazon",
+    keywords: [
+      "sarten", "sartenes", "acero inoxidable", "tricapa", "inoxidable", "maillard",
+      "sellar", "desglasar", "induc", "profesional", "duradera"
+    ],
+  },
+  {
+    id: "cast-iron-lodge",
+    badge: "🔥 Retención Térmica de por Vida",
+    title: "Lodge — Sartén de Hierro Fundido Pre-Curado de 26 cm",
+    subtitle: "El icono indestructible para sellar carnes, hornear y cocinar a alta temperatura.",
+    asinES: "B00006JSUA",
+    asinUS: "B00006JSUA",
+    queryES: "Lodge sarten hierro fundido 26 cm precurada",
+    queryUS: "Lodge Cast Iron Skillet 10.25 Inch Pre-Seasoned",
+    ctaLabel: "Ver precio en Amazon",
+    keywords: [
+      "hierro fundido", "lodge", "sarten", "carne", "bistec", "filete", "hamburguesa",
+      "costilla", "horno", "brasa", "parrilla"
+    ],
+  },
+  {
+    id: "carbon-steel-pan",
+    badge: "⚡ Ligereza + Sellado Profesional",
+    title: "Sartén de Acero al Carbono Profesional para Alta Temperatura",
+    subtitle: "Antiadherencia natural sin químicos con respuesta térmica rápida.",
+    queryES: "sarten acero al carbono De Buyer mineral B profesional",
+    queryUS: "carbon steel frying pan skillet professional",
+    ctaLabel: "Ver en Amazon",
+    keywords: ["acero al carbono", "carbon steel", "de buyer", "crepe", "salteado", "sarten"],
+  },
+  {
+    id: "chef-knife-damascus",
+    badge: "🔪 Corte de Precisión Quirúrgica",
+    title: "Cuchillo de Chef Profesional 20 cm — Acero de Alto Carbono / Damasco VG-10",
+    subtitle: "Equilibrio perfecto para picar, filetear y cortar en juliana con precisión diaria.",
+    queryES: "cuchillo chef profesional 20 cm acero damasco VG10 alto carbono",
+    queryUS: "professional chef knife 8 inch high carbon Damascus VG10 steel",
+    ctaLabel: "Ver cuchillo en Amazon",
+    keywords: [
+      "cuchillo", "cuchillos", "chef", "damasco", "vg10", "cortar", "picar",
+      "filetear", "juliana", "filo", "santoku"
+    ],
+  },
+  {
+    id: "whetstone-1000-6000",
+    badge: "💎 Filo de Navaja en 10 Minutos",
+    title: "Piedra de Afilar Cuchillos al Agua Doble Cara (Grano 1000/6000)",
+    subtitle: "Restaura filos desgastados y pule a espejo con guía de ángulo incluida.",
+    queryES: "piedra de afilar cuchillos grano 1000 6000 guia angulo bambu",
+    queryUS: "sharpening stone whetstone 1000 6000 grit knife sharpener kit",
+    ctaLabel: "Ver kit de afilado en Amazon",
+    keywords: ["afilar", "afilador", "piedra", "chaira", "desafilado", "cuchillo"],
+  },
+  {
+    id: "cutting-board-pro",
+    badge: "🛡️ Higiene + Cuidado del Filo",
+    title: "Tabla de Cortar Profesional con Canal de Jugos (Bambú / Antibacteriana)",
+    subtitle: "Superficie higiénica estable que protege el filo de tus cuchillos.",
+    queryES: "tabla de cortar cocina profesional canal jugo bambu acero",
+    queryUS: "extra large cutting board juice groove kitchen chopping board",
+    ctaLabel: "Ver tablas en Amazon",
+    keywords: ["tabla", "cortar", "higiene", "contaminacion", "cuchillo"],
+  },
+  {
+    id: "air-fryer-xxl",
+    badge: "🔥 #1 en Ventas · Cocina Sin Aceite",
+    title: "Freidora de Aire Digital XXL (5.5L – 6.2L) Convección 360°",
+    subtitle: "Pollo jugoso a 74 °C, alitas crujientes, salmón y verduras con 85% menos grasa.",
+    queryES: "Cosori freidora de aire 5.5L XXL digital sin aceite",
+    queryUS: "Cosori Air Fryer 6 Qt XXL digital airfryer",
+    ctaLabel: "Ver oferta en Amazon",
+    keywords: [
+      "freidora", "air fryer", "airfryer", "aire", "cosori", "sin aceite",
+      "alitas", "pechuga", "crujiente"
+    ],
+  },
+  {
+    id: "instant-meat-thermometer",
+    badge: "🌡️ El Secreto del Pollo y Carne Jugosa",
+    title: "Termómetro Digital de Cocina de Lectura Instantánea (2 Segundos)",
+    subtitle: "Mide al grado exacto 74 °C en aves, 57 °C en carnes y 55 °C en salmón.",
+    queryES: "termometro cocina digital lectura instantanea sonda carnes horno",
+    queryUS: "instant read digital meat thermometer waterproof kitchen probe",
+    ctaLabel: "Ver termómetro en Amazon",
+    keywords: [
+      "termometro", "temperatura", "grados", "punto", "pollo", "pechuga",
+      "carne", "salmon", "horno", "jugoso", "seca"
+    ],
+  },
+  {
+    id: "precision-kitchen-scale",
+    badge: "⚖️ Precisión Exacta en Gramos y ml",
+    title: "Báscula Digital de Cocina de Alta Precisión en Acero Inoxidable",
+    subtitle: "Pesa harinas, roux, café, especias y porciones al gramo exacto con tara.",
+    queryES: "bascula cocina digital precision acero inoxidable gramos",
+    queryUS: "digital kitchen food scale grams and ounces stainless steel",
+    ctaLabel: "Ver báscula en Amazon",
+    keywords: [
+      "bascula", "balanza", "gramos", "pesar", "equivalencia", "harina",
+      "reposteria", "pan", "masa", "roux", "bechamel", "tazas"
+    ],
+  },
+  {
+    id: "dutch-oven-cocotte",
+    badge: "🍲 Reina de los Guisos y Pan Casero",
+    title: "Olla Cocotte de Hierro Fundido Esmaltado (5.5L) con Tapa",
+    subtitle: "Ideal para estofados lentos, sopas, asados y pan de masa madre.",
+    queryES: "olla cocotte hierro fundido esmaltado 5.5 litros",
+    queryUS: "enameled cast iron dutch oven 6 quart with lid",
+    ctaLabel: "Ver cocotte en Amazon",
+    keywords: ["cocotte", "olla", "guiso", "estofado", "sopa", "caldo", "masa madre", "cacerola"],
+  },
+  {
+    id: "electric-pressure-cooker",
+    badge: "⏱️ 70% Menos Tiempo de Cocción",
+    title: "Olla a Presión Eléctrica Programable 7-en-1 (Acero Inoxidable 5.7L)",
+    subtitle: "Olla express, cocción lenta, arrocera y vaporera con control inteligente.",
+    queryES: "Instant Pot olla a presion electrica programable 5.7L acero inoxidable",
+    queryUS: "Instant Pot Duo 7-in-1 Electric Pressure Cooker 6 Quart",
+    ctaLabel: "Ver precio en Amazon",
+    keywords: ["olla a presion", "olla express", "instant pot", "legumbres", "rapido", "presion"],
+  },
+  {
+    id: "slow-cooker-ceramic",
+    badge: "🍲 Guisos Tiernos a Fuego Lento",
+    title: "Olla de Cocción Lenta (Slow Cooker) Cerámica Digital 4.7L",
+    subtitle: "Carnes que se deshacen con el tenedor y caldos profundos sin esfuerzo.",
+    queryES: "Crock-Pot olla de coccion lenta ceramica digital 4.7L",
+    queryUS: "Crock-Pot Programmable Slow Cooker 6 Quart Ceramic",
+    ctaLabel: "Ver olla lenta en Amazon",
+    keywords: ["coccion lenta", "slow cooker", "crock pot", "fuego lento", "birria"],
+  },
+  {
+    id: "wok-carbon-steel",
+    badge: "🥢 Auténtico Wok Hei en Casa",
+    title: "Wok de Acero al Carbono de Fondo Plano (32 cm) para Inducción",
+    subtitle: "Calentamiento instantáneo para salteados asiáticos, arroz frito y verduras.",
+    queryES: "wok acero al carbono fondo plano induccion 32 cm",
+    queryUS: "flat bottom carbon steel wok 12.5 inch induction",
+    ctaLabel: "Ver wok en Amazon",
+    keywords: ["wok", "salteado", "asiatico", "arroz frito", "fajitas", "verduras"],
+  },
+  {
+    id: "high-power-blender",
+    badge: "🌪️ Potencia Profesional 1500W",
+    title: "Licuadora de Vaso de Vidrio Borosilicato 1500W",
+    subtitle: "Tritura hielo, frutos secos, cremas calientes, salsas y smoothies sin grumos.",
+    queryES: "batidora de vaso cristal 1500W profesional smoothies salsas",
+    queryUS: "professional high speed countertop blender glass jar 1500W",
+    ctaLabel: "Ver licuadora en Amazon",
+    keywords: ["licuadora", "batidora de vaso", "smoothie", "batido", "crema", "salsa", "triturar"],
+  },
+  {
+    id: "immersion-hand-blender",
+    badge: "🥣 Emulsiones y Cremas en la Olla",
+    title: "Batidora de Mano / Inmersión 1000W en Acero Inoxidable",
+    subtitle: "Emulsiona mayonesa casera, salsas y purés directamente en la olla.",
+    queryES: "batidora de mano 1000W acero inoxidable picadora varillas",
+    queryUS: "immersion hand blender stainless steel 1000W chopper whisk",
+    ctaLabel: "Ver batidora en Amazon",
+    keywords: ["batidora de mano", "inmersion", "mayonesa", "emulsion", "pure", "salsa cortada"],
+  },
+  {
+    id: "stand-mixer-planetary",
+    badge: "🍰 Imprescindible en Repostería y Pan",
+    title: "Batidora Amasadora Planetaria 5.5L en Acero Inoxidable",
+    subtitle: "Amasa pan, pizza y brioche y monta merengues y bizcochos sin esfuerzo.",
+    queryES: "amasadora batidora planetaria reposteria pan 5.5L acero inoxidable",
+    queryUS: "planetary stand mixer 5.5 quart stainless steel bowl bread baking",
+    ctaLabel: "Ver amasadora en Amazon",
+    keywords: ["amasadora", "planetaria", "reposteria", "bizcocho", "pastel", "tarta", "queque", "pan", "brioche"],
+  },
+  {
+    id: "pizza-cordierite-stone",
+    badge: "🍕 Suelo de Horno de Leña en Casa",
+    title: "Piedra Refractaria de Cordierita para Pizza y Focaccia con Pala",
+    subtitle: "Bases crujientes y alveoladas a alta temperatura en horno doméstico.",
+    queryES: "piedra pizza horno cordierita con pala pan focaccia",
+    queryUS: "cordierite pizza stone for oven and grill with peel",
+    ctaLabel: "Ver piedra en Amazon",
+    keywords: ["pizza", "focaccia", "piedra refractaria", "masa madre", "hornear"],
+  },
+  {
+    id: "glass-meal-prep-containers",
+    badge: "🧊 #1 para Nevera y Batch Cooking",
+    title: "Set de Recipientes Herméticos de Vidrio Borosilicato (Tuppers)",
+    subtitle: "Conserva arroz, pollo y guisos a ≤ 4 °C sin olores ni microplásticos.",
+    queryES: "recipientes hermeticos cristal vidrio borosilicato tuppers horno nevera",
+    queryUS: "glass meal prep containers airtight food storage borosilicate",
+    ctaLabel: "Ver pack de vidrio en Amazon",
+    keywords: [
+      "tupper", "tuppers", "batch cooking", "nevera", "refrigerador", "conservar",
+      "sobras", "arroz cocido", "oficina", "hermetico", "vidrio"
+    ],
+  },
+  {
+    id: "vacuum-food-sealer",
+    badge: "❄️ Multiplica x5 la Vida de tus Alimentos",
+    title: "Envasadora al Vacío Doméstica para Alimentos (Secos y Húmedos)",
+    subtitle: "Congela carnes y raciones sin quemaduras por frío y cocina Sous-Vide.",
+    queryES: "envasadora al vacio alimentos domestica bolsas sous vide",
+    queryUS: "food vacuum sealer machine dry moist sous vide starter kit",
+    ctaLabel: "Ver envasadora en Amazon",
+    keywords: ["vacio", "envasadora", "congelar", "congelador", "sous vide", "conservar"],
+  },
+  {
+    id: "sous-vide-circulator",
+    badge: "🌡️ Baja Temperatura al 0.1 °C",
+    title: "Circulador de Inmersión Sous-Vide 1100W de Precisión",
+    subtitle: "Carnes rosadas de borde a borde y pollo jugoso a temperatura exacta.",
+    queryES: "circulador sous vide roner baja temperatura 1100w",
+    queryUS: "sous vide immersion circulator 1100w stainless steel precision cooker",
+    ctaLabel: "Ver roner en Amazon",
+    keywords: ["sous vide", "roner", "baja temperatura"],
+  },
+  {
+    id: "espresso-burr-grinder",
+    badge: "☕ Molienda Uniforme de Especialidad",
+    title: "Molinillo Eléctrico de Muelas Cónicas de Acero Inoxidable",
+    subtitle: "Molienda precisa para espresso, V60, Chemex, AeroPress y prensa francesa.",
+    queryES: "molinillo cafe muelas conicas acero inoxidable espresso",
+    queryUS: "conical burr coffee grinder stainless steel espresso pour over",
+    ctaLabel: "Ver molinillo en Amazon",
+    keywords: ["cafe", "espresso", "molinillo", "barista", "v60", "chemex", "aeropress"],
+  },
+  {
+    id: "pasta-machine-marcato",
+    badge: "🍝 Auténtica Pasta Fresca Artesanal",
+    title: "Máquina Laminadora de Pasta Fresca en Acero con Cortadores",
+    subtitle: "Estira láminas finas para raviolis, lasaña y fettuccine en minutos.",
+    queryES: "maquina hacer pasta fresca acero inoxidable rodillo",
+    queryUS: "pasta maker machine stainless steel roller cutter",
+    ctaLabel: "Ver máquina de pasta en Amazon",
+    keywords: ["pasta fresca", "ravioli", "lasana", "fettuccine", "tagliatelle", "marcato"],
+  },
+  {
+    id: "wireless-bbq-thermometer",
+    badge: "🔥 Control Total en Parrilla y Ahumador",
+    title: "Termómetro Inalámbrico Bluetooth para Parrilla, Horno y Barbacoa",
+    subtitle: "Supervisa la temperatura interna en tiempo real sin abrir la tapa.",
+    queryES: "termometro inalambrico barbacoa parrilla bluetooth",
+    queryUS: "wireless meat thermometer bluetooth bbq smoker grill",
+    ctaLabel: "Ver termómetro BBQ en Amazon",
+    keywords: ["barbacoa", "parrilla", "ahumado", "ahumador", "kamado", "brisket", "bbq"],
+  },
+];
 
 function calculateCostUsd(model: string, promptTokens: number, completionTokens: number): number {
   if (model.includes("mini")) {
@@ -215,6 +522,321 @@ function searchArticles(rows: ArticleRow[], userMessage: string, historyText: st
   return scored.slice(0, limit).map((s) => s.r);
 }
 
+function buildFallbackAmazonUrl(prod: CuratedKitchenProduct, region: "ES" | "US"): string {
+  if (region === "ES") {
+    if (prod.asinES) {
+      return `https://www.amazon.es/dp/${prod.asinES}?tag=${AMAZON_TAG_ES}`;
+    }
+    return `https://www.amazon.es/s?k=${encodeURIComponent(prod.queryES)}&tag=${AMAZON_TAG_ES}`;
+  }
+  if (prod.asinUS) {
+    return `https://www.amazon.com/dp/${prod.asinUS}?tag=${AMAZON_TAG_US}`;
+  }
+  return `https://www.amazon.com/s?k=${encodeURIComponent(prod.queryUS)}&tag=${AMAZON_TAG_US}`;
+}
+
+function selectCuratedProducts(
+  userMessage: string,
+  historyText: string,
+  pageUrl: string,
+  candidateRows: ArticleRow[]
+): CuratedKitchenProduct[] {
+  const msgNorm = norm(userMessage);
+  const histNorm = norm(historyText);
+  const pageNorm = norm(pageUrl);
+  const candNorm = norm(
+    candidateRows
+      .slice(0, 3)
+      .map((r) => `${r.title} ${r.category}`)
+      .join(" ")
+  );
+
+  const hasCommercialIntent =
+    /\b(amazon|comprar|compra|recomiend\w*|utensilio\w*|equipo\w*|equipamiento|marca\w*|modelo\w*|precio|oferta|sarten\w*|cuchillo\w*|freidora\w*|airfryer|air fryer|olla\w*|batidora\w*|licuadora\w*|amasadora\w*|termometro\w*|bascula\w*|tupper\w*|wok|cocotte|plancha|grill|molinillo|envasadora|piedra|tabla|roner|sous vide)\b/i.test(
+      msgNorm
+    );
+
+  const scored = KITCHEN_CATALOG.map((item) => {
+    let score = 0;
+    for (const kw of item.keywords) {
+      const k = norm(kw);
+      if (!k) continue;
+      if (msgNorm.includes(k)) {
+        score += k.includes(" ") ? 18 : 12;
+      } else if (histNorm.includes(k)) {
+        score += 3;
+      }
+      if (pageNorm.includes(k)) score += 2;
+      if (candNorm.includes(k)) score += 2;
+    }
+    return { item, score };
+  })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  const picked: CuratedKitchenProduct[] = [];
+  const usedIds = new Set<string>();
+
+  for (const entry of scored) {
+    if (picked.length >= 3) break;
+    if (entry.score >= (hasCommercialIntent ? 4 : 10) && !usedIds.has(entry.item.id)) {
+      picked.push(entry.item);
+      usedIds.add(entry.item.id);
+    }
+  }
+
+  // If explicit shopping/equipment intent but fewer than 2 matches, top up with top essentials
+  if (hasCommercialIntent && picked.length < 2) {
+    const defaults = [
+      "ceramic-nonstick-pan",
+      "chef-knife-damascus",
+      "instant-meat-thermometer",
+    ];
+    for (const defId of defaults) {
+      if (picked.length >= 3) break;
+      const found = KITCHEN_CATALOG.find((p) => p.id === defId);
+      if (found && !usedIds.has(found.id)) {
+        picked.push(found);
+        usedIds.add(found.id);
+      }
+    }
+  }
+
+  return picked.slice(0, 3);
+}
+
+interface LiveProductCandidate {
+  asin?: string | null;
+  title?: string | null;
+  detail_page_url?: string | null;
+  image_large_url?: string | null;
+  image_medium_url?: string | null;
+  price_display?: string | null;
+  list_price_display?: string | null;
+  savings_percentage?: number | null;
+  availability_type?: string | null;
+  in_stock?: boolean;
+  is_out_of_stock?: boolean;
+  fetched_at?: string | null;
+}
+
+function normalizeStockFromRow(row: LiveProductCandidate): {
+  inStock: boolean;
+  isOutOfStock: boolean;
+} {
+  if (typeof row.in_stock === "boolean" && typeof row.is_out_of_stock === "boolean") {
+    return { inStock: row.in_stock, isOutOfStock: row.is_out_of_stock };
+  }
+  const avail = String(row.availability_type || "").toUpperCase();
+  const isOut =
+    avail === "OUT_OF_STOCK" ||
+    avail === "UNAVAILABLE" ||
+    avail === "PREORDER_UNAVAILABLE";
+  const inStock =
+    !isOut &&
+    (avail === "IN_STOCK" ||
+      avail === "IN_STOCK_SCARCE" ||
+      Boolean(row.price_display));
+  return { inStock, isOutOfStock: isOut };
+}
+
+async function fetchLiveSearchESWithTimeout(
+  keywords: string,
+  timeoutMs = 2200
+): Promise<LiveProductCandidate | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(AMAZON_PRODUCTS_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        ...(SUPABASE_SERVICE_ROLE_KEY
+          ? { Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}` }
+          : {}),
+      },
+      body: JSON.stringify({
+        action: "search",
+        country: "ES",
+        partner_tag: AMAZON_TAG_ES,
+        keywords,
+        limit: 2,
+      }),
+      signal: controller.signal,
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    const results = Array.isArray(data?.results)
+      ? (data.results as LiveProductCandidate[])
+      : [];
+    if (results.length === 0) return null;
+    return (
+      results.find((r) => {
+        const st = normalizeStockFromRow(r);
+        return st.inStock && !st.isOutOfStock;
+      }) || results[0]
+    );
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function enrichRecommendedProducts(
+  selected: CuratedKitchenProduct[],
+  region: "ES" | "US"
+): Promise<ChatProductCard[]> {
+  if (selected.length === 0) return [];
+
+  const storeName = region === "ES" ? "Amazon.es" : "Amazon.com";
+
+  // US or non-ES: return clean curated affiliate cards without fabricating live prices
+  if (region !== "ES") {
+    return selected.map((prod) => ({
+      id: prod.id,
+      asin: prod.asinUS || null,
+      badge: prod.badge,
+      title: prod.title,
+      subtitle: prod.subtitle,
+      url: buildFallbackAmazonUrl(prod, "US"),
+      ctaLabel: prod.ctaLabel,
+      image: null,
+      price_display: null,
+      list_price_display: null,
+      savings_percentage: null,
+      in_stock: null,
+      is_out_of_stock: null,
+      live: false,
+      region: "US",
+      storeName,
+      fetched_at: null,
+    }));
+  }
+
+  // ES enrichment: 1) Check Supabase caches (`amazon_products_cache` & `amazon_search_cache`)
+  const nowIso = new Date().toISOString();
+  const asinMap = new Map<string, LiveProductCandidate>();
+  const searchMap = new Map<string, LiveProductCandidate>();
+
+  try {
+    const asins = selected
+      .map((p) => p.asinES?.toUpperCase())
+      .filter((a): a is string => Boolean(a));
+    const queryKeys = selected.map((p) => `all:${p.queryES.trim().toLowerCase()}`);
+
+    const [prodCacheRes, searchCacheRes] = await Promise.all([
+      asins.length > 0
+        ? supabase
+            .from("amazon_products_cache")
+            .select(
+              "asin,title,detail_page_url,image_large_url,image_medium_url,price_display,list_price_display,savings_percentage,availability_type,fetched_at"
+            )
+            .eq("country", "ES")
+            .eq("partner_tag", AMAZON_TAG_ES)
+            .in("asin", asins)
+            .gt("expires_at", nowIso)
+        : Promise.resolve({ data: [] }),
+      queryKeys.length > 0
+        ? supabase
+            .from("amazon_search_cache")
+            .select("query_key,items")
+            .eq("country", "ES")
+            .eq("partner_tag", AMAZON_TAG_ES)
+            .in("query_key", queryKeys)
+            .gt("expires_at", nowIso)
+        : Promise.resolve({ data: [] }),
+    ]);
+
+    if (Array.isArray(prodCacheRes.data)) {
+      for (const row of prodCacheRes.data as LiveProductCandidate[]) {
+        if (row.asin) asinMap.set(row.asin.toUpperCase(), row);
+      }
+    }
+
+    if (Array.isArray(searchCacheRes.data)) {
+      for (const row of searchCacheRes.data as Array<{
+        query_key: string;
+        items: LiveProductCandidate[];
+      }>) {
+        const items = Array.isArray(row.items) ? row.items : [];
+        const pick =
+          items.find((it) => {
+            const st = normalizeStockFromRow(it);
+            return st.inStock && !st.isOutOfStock;
+          }) || items[0];
+        if (pick) searchMap.set(row.query_key, pick);
+      }
+    }
+  } catch {
+    // Silent fallback if cache read fails
+  }
+
+  // 2) For cache misses, call `amazon-products` (action: "search", country: "ES", timeout 2200ms) in parallel
+  const enriched = await Promise.all(
+    selected.map(async (prod): Promise<ChatProductCard> => {
+      const qKey = `all:${prod.queryES.trim().toLowerCase()}`;
+      let liveHit: LiveProductCandidate | null =
+        (prod.asinES ? asinMap.get(prod.asinES.toUpperCase()) : null) ||
+        searchMap.get(qKey) ||
+        null;
+
+      if (!liveHit) {
+        liveHit = await fetchLiveSearchESWithTimeout(prod.queryES, 2200);
+      }
+
+      if (liveHit) {
+        const st = normalizeStockFromRow(liveHit);
+        return {
+          id: prod.id,
+          asin: liveHit.asin || prod.asinES || null,
+          badge: prod.badge,
+          title: prod.title,
+          subtitle: prod.subtitle,
+          url: liveHit.detail_page_url || buildFallbackAmazonUrl(prod, "ES"),
+          ctaLabel: prod.ctaLabel,
+          image: liveHit.image_large_url || liveHit.image_medium_url || null,
+          price_display: liveHit.price_display || null,
+          list_price_display: liveHit.list_price_display || null,
+          savings_percentage:
+            typeof liveHit.savings_percentage === "number"
+              ? liveHit.savings_percentage
+              : null,
+          in_stock: st.inStock,
+          is_out_of_stock: st.isOutOfStock,
+          live: true,
+          region: "ES",
+          storeName,
+          fetched_at: liveHit.fetched_at || null,
+        };
+      }
+
+      // Silent fallback to curated card without fabricated prices
+      return {
+        id: prod.id,
+        asin: prod.asinES || null,
+        badge: prod.badge,
+        title: prod.title,
+        subtitle: prod.subtitle,
+        url: buildFallbackAmazonUrl(prod, "ES"),
+        ctaLabel: prod.ctaLabel,
+        image: null,
+        price_display: null,
+        list_price_display: null,
+        savings_percentage: null,
+        in_stock: null,
+        is_out_of_stock: null,
+        live: false,
+        region: "ES",
+        storeName,
+        fetched_at: null,
+      };
+    })
+  );
+
+  return enriched;
+}
+
 const CATEGORIES_OVERVIEW = `
 CATEGORÍAS Y SECCIONES OFICIALES DE CHEFEXPERTO.COM (+5,780 RECETAS Y GUÍAS):
 - Recetas por País:
@@ -276,7 +898,7 @@ Deno.serve(async (req: Request) => {
       });
     }
 
-    // 2. Track click on an article/recipe link or card
+    // 2. Track click on an article/recipe/product link or card
     if (mode === "track_click") {
       const { session_id, visitor_id, article_slug, article_title, category, target_url, page_url } = body;
       if (target_url) {
@@ -317,6 +939,7 @@ Deno.serve(async (req: Request) => {
       return json({
         reply: `En este momento el Chef Experto IA está en mantenimiento breve. Puedes explorar nuestras más de 5,780 recetas y guías culinarias en [Chef Experto](${SITE}/).`,
         recommended_articles: [],
+        recommended_products: [],
         suggested_options: ["Explorar recetas", "Ver técnicas de cocina"],
         disabled: true,
       });
@@ -327,6 +950,8 @@ Deno.serve(async (req: Request) => {
       return json({ error: "Mensaje vacío" }, 400);
     }
 
+    const region: "ES" | "US" =
+      String(body.region || "ES").trim().toUpperCase() === "US" ? "US" : "ES";
     const visitorId = String(body.visitor_id || "visitor-" + crypto.randomUUID().slice(0, 8)).slice(0, 80);
     const pageUrl = String(body.page_url || SITE + "/").slice(0, 500);
     const userAgent = String(body.user_agent || req.headers.get("user-agent") || "").slice(0, 300);
@@ -350,6 +975,7 @@ Deno.serve(async (req: Request) => {
       return json({
         reply: `Hemos alcanzado el límite diario de consultas automáticas. Puedes usar el buscador principal o explorar todas nuestras categorías en [Chef Experto](${SITE}/).`,
         recommended_articles: [],
+        recommended_products: [],
         suggested_options: [],
       });
     }
@@ -373,6 +999,7 @@ Deno.serve(async (req: Request) => {
         session_id: existingSession.id,
         reply: `Hemos llegado al límite de mensajes de esta conversación. ¡Manos a la obra en la cocina! Puedes abrir cualquiera de las recetas y guías recomendadas o explorar más en [Chef Experto](${SITE}/).`,
         recommended_articles: [],
+        recommended_products: [],
         suggested_options: [],
       });
     }
@@ -414,6 +1041,14 @@ Deno.serve(async (req: Request) => {
       .join(" ");
     const candidateRows = searchArticles(catalog.rows, userMessage, recentHistoryText, 16);
 
+    // Select curated kitchen products to enrich in parallel with OpenAI call
+    const selectedProducts = selectCuratedProducts(
+      userMessage,
+      recentHistoryText,
+      pageUrl,
+      candidateRows
+    );
+
     const candidatesPrompt =
       candidateRows.length > 0
         ? candidateRows
@@ -436,7 +1071,7 @@ REGLAS OBLIGATORIAS DE ORIENTACIÓN:
    - ¡NUNCA dejes al usuario sin respuesta! Explícale tú mismo la receta o solución paso a paso (ingredientes con medidas claras, preparación en viñetas, tiempo/temperatura y el consejo de Chef Experto).
    - Además, si alguna receta, técnica o categoría de nuestra web (del listado de abajo) le sirve como complemento, sugiéresela con su enlace real.
 3. NUNCA inventes URLs ni slugs que no estén explícitamente en el listado de ARTÍCULOS ENCONTRADOS o en las CATEGORÍAS OFICIALES. Todos los enlaces deben pertenecer a ${SITE}/.
-4. Si el usuario consulta por rescate culinario (ej. comida salada, salsa cortada, arroz pegado), conservación segura en refrigerador/congelador, sustitutos de ingredientes, elección de sartenes (acero inoxidable, hierro fundido, cerámica sin PFAS vs teflón) o cocina por países (España, México, Colombia, USA, Guatemala, Chile, Puerto Rico), dale la explicación técnica clara y enlázale las guías correspondientes.
+4. Si el usuario consulta por rescate culinario (ej. comida salada, salsa cortada, arroz pegado), conservación segura en refrigerador/congelador, sustitutos de ingredientes, elección de sartenes (acero inoxidable, hierro fundido, cerámica sin PFAS vs teflón), cuchillos, freidoras de aire o cocina por países (España, México, Colombia, USA, Guatemala, Chile, Puerto Rico), dale la explicación técnica clara y enlázale las guías correspondientes. Cuando pida recomendaciones de equipamiento para comprar en Amazon, oriéntale qué características técnicas buscar sin inventar precios (las tarjetas interactivas de Amazon con precios reales se mostrarán automáticamente debajo de tu mensaje).
 5. Contexto actual del visitante: está navegando en la página ${pageUrl}.
 ${config.custom_instructions ? "6. INSTRUCCIÓN ADICIONAL DEL ADMINISTRADOR: " + config.custom_instructions : ""}
 
@@ -465,20 +1100,24 @@ Responde ÚNICAMENTE con un objeto JSON válido con estas 3 llaves exactas:
     }
     chatMessages.push({ role: "user", content: userMessage });
 
-    const openaiRes = await fetch("https://api.openai.com/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${OPENAI_API_KEY}`,
-      },
-      body: JSON.stringify({
-        model: activeModel,
-        messages: chatMessages,
-        temperature: Number(config.temperature) || 0.4,
-        max_tokens: 900,
-        response_format: { type: "json_object" },
+    // Run OpenAI completion and Amazon ES live product enrichment in parallel
+    const [openaiRes, recommendedProducts] = await Promise.all([
+      fetch("https://api.openai.com/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${OPENAI_API_KEY}`,
+        },
+        body: JSON.stringify({
+          model: activeModel,
+          messages: chatMessages,
+          temperature: Number(config.temperature) || 0.4,
+          max_tokens: 900,
+          response_format: { type: "json_object" },
+        }),
       }),
-    });
+      enrichRecommendedProducts(selectedProducts, region).catch(() => []),
+    ]);
 
     if (!openaiRes.ok) {
       const errText = await openaiRes.text();
@@ -534,6 +1173,7 @@ Responde ÚNICAMENTE con un objeto JSON válido con estas 3 llaves exactas:
         role: "assistant",
         content: replyText,
         recommended_articles: recommendedArticles,
+        recommended_products: recommendedProducts,
         suggested_options: suggestedOptions,
         model: activeModel,
         prompt_tokens: promptTokens,
@@ -583,6 +1223,7 @@ Responde ÚNICAMENTE con un objeto JSON válido con estas 3 llaves exactas:
       session_id: sessionId,
       reply: replyText,
       recommended_articles: recommendedArticles,
+      recommended_products: recommendedProducts,
       suggested_options: suggestedOptions,
       model: activeModel,
     });
@@ -593,6 +1234,7 @@ Responde ÚNICAMENTE con un objeto JSON válido con estas 3 llaves exactas:
         error: err.message || "Error interno",
         reply: `Tuvimos un inconveniente momentáneo al procesar tu consulta. Puedes explorar nuestras +5,780 recetas y guías en [Chef Experto](${SITE}/).`,
         recommended_articles: [],
+        recommended_products: [],
         suggested_options: ["Intentar de nuevo"],
       },
       500
