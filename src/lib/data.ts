@@ -1,19 +1,35 @@
 import postsBaseData from '../../data/posts.json';
-import postsExtraData from '../../data/posts-extra.json';
-import postsExpansion200Data from '../../data/posts-expansion-200.json';
 import categoriesData from '../../data/categories.json';
 import redirectsData from '../../data/redirects.json';
-import gscActivePathsData from '../../data/gsc_active_paths.json';
+import routingManifestData from '../../data/routing-manifest.json';
 import type { Post, Category } from './types';
 
-const redirectsMap: Record<string, string> = redirectsData as Record<string, string>;
+export const SITE_NAME = 'Chef Experto';
+export const SITE_URL = 'https://chefexperto.com';
+export const SITE_DESCRIPTION =
+  'Tu guía experta en cocina: recetas, reseñas de sartenes, tips culinarios y las mejores técnicas gastronómicas.';
+export const ADSENSE_ID = 'ca-pub-1070738569472471';
+export const GA_ID = 'G-HXFSX6XPNB';
 
-const posts: Post[] = [
-  ...(postsExpansion200Data as Post[]),
-  ...(postsExtraData as Post[]),
-  ...(postsBaseData as Post[]),
-];
-const categories: Category[] = categoriesData as Category[];
+export const AUTHOR_PERSON = {
+  '@type': 'Person' as const,
+  '@id': `${SITE_URL}/carlos-eden-lingan-borja/#person`,
+  name: 'Carlos Eden Lingan Borja',
+  alternateName: 'Charlie Lingan',
+  jobTitle: 'Fundador y Director Editorial',
+  url: `${SITE_URL}/carlos-eden-lingan-borja/`,
+  sameAs: ['https://charlielingan.com'],
+};
+
+const redirectsMap: Record<string, string> = redirectsData as Record<string, string>;
+const routingManifest = routingManifestData as {
+  redirectsBySlug: Record<string, string>;
+  categoryRedirects: Record<string, string>;
+};
+
+// data/posts.json now contains ONLY curated, verified, indexable posts.
+const posts: Post[] = postsBaseData as Post[];
+const categories: Category[] = (categoriesData as Category[]).filter(c => c.count > 0);
 
 const postBySlugMap = new Map<string, Post>();
 for (const p of posts) {
@@ -22,69 +38,8 @@ for (const p of posts) {
   }
 }
 
-const gscActivePathsSet = new Set<string>(gscActivePathsData as string[]);
-const expansionSlugsSet = new Set<string>((postsExpansion200Data as Post[]).map(p => p.slug));
-
-const FEATURED_SLUGS_SET = new Set<string>([
-  'sustitutos-de-la-clavo-de-olor-para-recetas-saludables',
-  'descubre-la-mejor-sarten-antiadherente-sin-teflon-para-tu-cocina',
-  'como-reemplazar-la-jengibre-si-no-la-tienes-en-casa',
-  'receta-de-aguardiente-antioqueno',
-  'receta-de-tembleque-de-coco',
-  'receta-de-chupe-de-guatitas',
-]);
-
-function buildIndexableSlugSet(): Set<string> {
-  const allowed = new Set<string>();
-  const legacyCandidates: { post: Post; score: number; prefix: string }[] = [];
-
-  for (const p of postBySlugMap.values()) {
-    if (p.noindex || !p.title || p.title.length < 3) continue;
-    const postPath = `/${p.category}/${p.slug}/`;
-    if (
-      gscActivePathsSet.has(postPath) ||
-      FEATURED_SLUGS_SET.has(p.slug) ||
-      expansionSlugsSet.has(p.slug)
-    ) {
-      allowed.add(p.slug);
-      continue;
-    }
-
-    if (!p.featuredImageUrl) continue;
-    const html = p.content || '';
-    const h2Count = (html.match(/<h2[\s>]/gi) || []).length;
-    if (h2Count < 3) continue;
-    const plainLen = html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().length;
-    if (plainLen < 2200) continue;
-
-    const prefix = `${p.category}:${p.slug.split('-').slice(0, 3).join('-')}`;
-    const score =
-      plainLen +
-      (p.recipeMeta ? 1200 : 0) +
-      (p.keyTakeaways && p.keyTakeaways.length > 0 ? 800 : 0);
-    legacyCandidates.push({ post: p, score, prefix });
-  }
-
-  legacyCandidates.sort((a, b) => b.score - a.score);
-  const prefixCounts = new Map<string, number>();
-  let legacyAdded = 0;
-
-  for (const c of legacyCandidates) {
-    if (legacyAdded >= 750) break;
-    const cnt = prefixCounts.get(c.prefix) || 0;
-    if (cnt >= 4) continue;
-    prefixCounts.set(c.prefix, cnt + 1);
-    allowed.add(c.post.slug);
-    legacyAdded++;
-  }
-
-  return allowed;
-}
-
-const indexableSlugSet = buildIndexableSlugSet();
-
 export function isPostIndexable(p: Post): boolean {
-  return indexableSlugSet.has(p.slug);
+  return !p.noindex && postBySlugMap.has(p.slug);
 }
 
 export function getAllPosts(): Post[] {
@@ -92,12 +47,16 @@ export function getAllPosts(): Post[] {
 }
 
 export function getIndexablePosts(): Post[] {
-  return Array.from(postBySlugMap.values()).filter(isPostIndexable);
+  return posts.filter(isPostIndexable);
 }
 
 export function getRedirectDestination(categorySlug: string, slug: string): string | null {
   const fullPath = `/${categorySlug}/${slug}/`;
-  return redirectsMap[fullPath] || redirectsMap[slug] || null;
+  return redirectsMap[fullPath] || routingManifest.redirectsBySlug[slug] || null;
+}
+
+export function getCategoryRedirectDestination(categorySlug: string): string | null {
+  return routingManifest.categoryRedirects[categorySlug] || null;
 }
 
 export function getPostBySlug(slug: string): Post | undefined {
@@ -105,7 +64,11 @@ export function getPostBySlug(slug: string): Post | undefined {
 }
 
 export function getPostsByCategorySlug(categorySlug: string): Post[] {
-  return posts.filter(p => p.category === categorySlug || p.categories.some(c => c.slug === categorySlug));
+  return posts.filter(
+    p =>
+      isPostIndexable(p) &&
+      (p.category === categorySlug || p.categories.some(c => c.slug === categorySlug))
+  );
 }
 
 const FEATURED_SLUGS = [
@@ -120,8 +83,8 @@ const FEATURED_SLUGS = [
 export function getFeaturedPosts(limit: number = 6): Post[] {
   const featured: Post[] = [];
   for (const slug of FEATURED_SLUGS) {
-    const found = posts.find(p => p.slug === slug && p.featuredImageUrl);
-    if (found) featured.push(found);
+    const found = postBySlugMap.get(slug);
+    if (found && found.featuredImageUrl) featured.push(found);
     if (featured.length >= limit) return featured;
   }
   for (const p of posts) {
@@ -139,7 +102,7 @@ export function getRecentPosts(limit: number = 12): Post[] {
   const selected: Post[] = [];
 
   for (const p of posts) {
-    if (p.noindex || featuredIds.has(p.slug)) continue;
+    if (!isPostIndexable(p) || featuredIds.has(p.slug)) continue;
     const count = catCounts.get(p.category) || 0;
     if (count >= 2) continue;
     selected.push(p);
@@ -147,12 +110,11 @@ export function getRecentPosts(limit: number = 12): Post[] {
     if (selected.length >= limit) break;
   }
 
-  return selected.length > 0 ? selected : posts.filter(p => !p.noindex).slice(0, limit);
+  return selected.length > 0 ? selected : posts.filter(isPostIndexable).slice(0, limit);
 }
 
 export function getRelatedPosts(post: Post, limit: number = 4): Post[] {
-  const sameCategoryIndexable = posts.filter(p => p.category === post.category && !p.noindex);
-  const pool = sameCategoryIndexable.length > 1 ? sameCategoryIndexable : posts.filter(p => p.category === post.category);
+  const pool = posts.filter(p => p.category === post.category && isPostIndexable(p));
   if (pool.length <= 1) return [];
 
   const currentIndex = pool.findIndex(p => p.id === post.id);
@@ -170,8 +132,7 @@ export function getRelatedPosts(post: Post, limit: number = 4): Post[] {
 }
 
 export function getContextualRelatedPosts(post: Post, limit: number = 3): Post[] {
-  const sameCategoryIndexable = posts.filter(p => p.category === post.category && !p.noindex);
-  const pool = sameCategoryIndexable.length > 1 ? sameCategoryIndexable : posts.filter(p => p.category === post.category);
+  const pool = posts.filter(p => p.category === post.category && isPostIndexable(p));
   if (pool.length <= 1) return [];
 
   const currentIndex = pool.findIndex(p => p.id === post.id);
@@ -190,7 +151,7 @@ export function getContextualRelatedPosts(post: Post, limit: number = 3): Post[]
 }
 
 export function getAllCategories(): Category[] {
-  return categories.sort((a, b) => b.count - a.count);
+  return [...categories].sort((a, b) => b.count - a.count);
 }
 
 export function getCategoryBySlug(slug: string): Category | undefined {
@@ -198,12 +159,19 @@ export function getCategoryBySlug(slug: string): Category | undefined {
 }
 
 export function getMainNavCategories(): Category[] {
-  // Categories for the main navigation - top ones by count
-  const countryCategories = ['espana', 'usa', 'colombia', 'guatemala', 'mexico', 'chile', 'puerto-rico'];
+  const countryCategories = [
+    'espana',
+    'usa',
+    'colombia',
+    'guatemala',
+    'mexico',
+    'chile',
+    'puerto-rico',
+  ];
   const specialCategories = ['curiosidades', 'resenas'];
-  
-  return categories.filter(c => 
-    countryCategories.includes(c.slug) || specialCategories.includes(c.slug)
+
+  return categories.filter(
+    c => countryCategories.includes(c.slug) || specialCategories.includes(c.slug)
   );
 }
 
@@ -226,7 +194,6 @@ export function getCategoryUrl(category: Category | { slug: string } | string): 
 
 export function getImageUrl(url: string): string {
   if (!url) return '/images/placeholder.jpg';
-  // Convert WordPress URL to local path
   if (url.includes('chefexperto.com/wp-content/uploads/')) {
     const filename = url.split('/').pop() || '';
     return `/images/${filename}`;
@@ -234,9 +201,24 @@ export function getImageUrl(url: string): string {
   return url;
 }
 
+export function toIsoWithTz(dateStr?: string): string {
+  const fallback = '2026-12-11T00:00:00.000Z';
+  if (!dateStr) return fallback;
+  const trimmed = dateStr.trim();
+  // If already has timezone (Z or +HH:MM / -HH:MM), validate and normalize
+  if (/(?:Z|[+-]\d{2}:\d{2})$/i.test(trimmed)) {
+    const d = new Date(trimmed);
+    return Number.isNaN(d.getTime()) ? fallback : d.toISOString();
+  }
+  // Treat bare local ISO timestamps like "2024-05-31T10:19:39" as UTC
+  const withZ = trimmed.includes('T') ? `${trimmed}Z` : `${trimmed}T00:00:00Z`;
+  const d = new Date(withZ);
+  return Number.isNaN(d.getTime()) ? fallback : d.toISOString();
+}
+
 export function formatDate(dateStr: string): string {
   if (!dateStr) return '';
-  const date = new Date(dateStr);
+  const date = new Date(toIsoWithTz(dateStr));
   return date.toLocaleDateString('es-ES', {
     year: 'numeric',
     month: 'long',
@@ -251,8 +233,56 @@ export function generateExcerpt(content: string, maxLength: number = 160): strin
   return text.substring(0, maxLength).replace(/\s+\S*$/, '') + '...';
 }
 
-export const SITE_NAME = 'Chef Experto';
-export const SITE_URL = 'https://chefexperto.com';
-export const SITE_DESCRIPTION = 'Tu guía experta en cocina: recetas, reseñas de sartenes, tips culinarios y las mejores técnicas gastronómicas.';
-export const ADSENSE_ID = 'ca-pub-1070738569472471';
-export const GA_ID = 'G-HXFSX6XPNB';
+const FLUFF_SENTENCE_RE =
+  /(aclamad[oa]|venerad[oa]|valorad[oa] durante siglos|desde la antig[uü]edad|m[aá]s que un simple|en el vasto mundo|al adentrarnos en|odisea culinaria|por supuesto,\s*te proporcionar|claro,\s*entendido)/i;
+
+export function generateCleanMetaDescription(post: Post, maxLength: number = 160): string {
+  if (post.seoDescription && post.seoDescription.trim().length >= 50) {
+    const clean = post.seoDescription.trim();
+    if (clean.length <= 175) return clean;
+    return clean.slice(0, maxLength - 1).replace(/\s+\S*$/, '') + '…';
+  }
+
+  const rawSource = post.content || post.excerpt || '';
+  const plain = rawSource
+    .replace(/<noscript>[\s\S]*?<\/noscript>/gi, ' ')
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<h[1-6][^>]*>[\s\S]*?<\/h[1-6]>/gi, ' ')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!plain) return SITE_DESCRIPTION;
+
+  const sentences = plain.split(/(?<=[.!?])\s+/).filter(s => s.length >= 25);
+  let chosen = '';
+  for (const s of sentences) {
+    if (!chosen && FLUFF_SENTENCE_RE.test(s) && sentences.length > 1) {
+      continue;
+    }
+    const candidate = chosen ? `${chosen} ${s}` : s;
+    if (candidate.length <= maxLength) {
+      chosen = candidate;
+      if (chosen.length >= 115) break;
+    } else if (!chosen) {
+      chosen = s.slice(0, maxLength - 1).replace(/\s+\S*$/, '') + '…';
+      break;
+    } else {
+      break;
+    }
+  }
+
+  if (!chosen) {
+    chosen =
+      plain.length <= maxLength
+        ? plain
+        : plain.slice(0, maxLength - 1).replace(/\s+\S*$/, '') + '…';
+  }
+
+  return chosen;
+}

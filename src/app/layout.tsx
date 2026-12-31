@@ -83,6 +83,9 @@ export default function RootLayout({
       width: 512,
       height: 512,
     },
+    founder: {
+      "@id": `${SITE_URL}/carlos-eden-lingan-borja/#person`,
+    },
   };
 
   return (

@@ -39,6 +39,7 @@ export interface Post {
   recipeMeta?: RecipeMeta;
   noindex?: boolean;
   seoTitle?: string;
+  seoDescription?: string;
 }
 
 export interface Category {

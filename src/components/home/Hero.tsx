@@ -343,7 +343,7 @@ export default function Hero({
             {/* Rotating Circular Badge */}
             <div
               className="price-badge -right-1 -top-4 sm:right-2 sm:-top-5"
-              aria-label="Más de 5,780 recetas y guías culinarias"
+              aria-label="Más de 530 recetas y guías culinarias verificadas"
             >
               <svg viewBox="0 0 124 124" aria-hidden="true">
                 <defs>
@@ -364,10 +364,10 @@ export default function Hero({
               </svg>
               <div className="relative">
                 <p className="text-[1.35rem] font-extrabold leading-none">
-                  5,780+
+                  530+
                 </p>
                 <p className="mt-0.5 text-[0.62rem] font-extrabold">
-                  RECETAS Y GUÍAS
+                  GUÍAS CURADAS
                 </p>
               </div>
             </div>

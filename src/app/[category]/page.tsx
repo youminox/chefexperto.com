@@ -1,14 +1,24 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import Image from 'next/image';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import Sidebar from '@/components/Sidebar';
 import AmazonAffiliateBox from '@/components/AmazonAffiliateBox';
 import { getContextualAmazonProducts } from '@/lib/amazon';
-import { getAllCategories, getCategoryBySlug, getPostsByCategorySlug, getPostUrl, getImageUrl, formatDate, SITE_NAME, SITE_URL } from '@/lib/data';
+import {
+  getAllCategories,
+  getCategoryBySlug,
+  getCategoryRedirectDestination,
+  getPostsByCategorySlug,
+  getPostUrl,
+  getImageUrl,
+  formatDate,
+  SITE_NAME,
+  SITE_URL,
+} from '@/lib/data';
 import type { Post } from '@/lib/types';
 
 const FEATURED_CARDS_COUNT = 48;
@@ -23,10 +33,19 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { category: categorySlug } = await params;
   const category = getCategoryBySlug(categorySlug);
-  if (!category) return {};
+  if (!category) {
+    const dest = getCategoryRedirectDestination(categorySlug);
+    if (dest) {
+      permanentRedirect(dest);
+    }
+    return {};
+  }
 
-  const title = `${category.name} — Artículos, Recetas y Guías`;
-  const description = `Explora ${category.count} artículos y recetas verificadas sobre ${category.name} en Chef Experto. Técnicas, tiempos exactos y consejos paso a paso.`;
+  const allPosts = getPostsByCategorySlug(categorySlug);
+  if (allPosts.length === 0) return {};
+
+  const title = `${category.name} — Recetas y Guías Verificadas`;
+  const description = `Explora ${allPosts.length} guías y recetas verificadas de ${category.name} en Chef Experto. Proporciones exactas, técnicas probadas y consejos paso a paso.`;
 
   return {
     title,
@@ -44,7 +63,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 function CategoryPostCard({ post }: { post: Post }) {
-  const excerpt = post.excerpt || post.content.replace(/<[^>]*>/g, '').substring(0, 150) + '...';
+  const excerpt = post.seoDescription || post.excerpt || post.content.replace(/<[^>]*>/g, '').substring(0, 150) + '...';
 
   return (
     <article className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow duration-300 group">
@@ -89,44 +108,80 @@ export default async function CategoryPage({ params }: { params: Params }) {
   const category = getCategoryBySlug(categorySlug);
 
   if (!category) {
+    const dest = getCategoryRedirectDestination(categorySlug);
+    if (dest) {
+      permanentRedirect(dest);
+    }
     notFound();
   }
 
   const allPosts = getPostsByCategorySlug(categorySlug);
+  if (allPosts.length === 0) {
+    notFound();
+  }
+
   const featuredPosts = allPosts.slice(0, FEATURED_CARDS_COUNT);
   const directoryPosts = allPosts.slice(FEATURED_CARDS_COUNT);
-  const amazonContext = getContextualAmazonProducts(category.slug, category.slug, category.name);
+  const showCommercialShowcase =
+    category.slug === 'resenas' || category.slug === 'utensilios';
+  const amazonContext = showCommercialShowcase
+    ? getContextualAmazonProducts(category.slug, category.slug, category.name)
+    : null;
 
   const breadcrumbItems = [
     { label: 'Inicio', href: '/' },
     { label: category.name },
   ];
 
+  const collectionSchema = {
+    '@context': 'https://schema.org',
+    '@type': 'CollectionPage',
+    name: `${category.name} — ${SITE_NAME}`,
+    description: `Guías y recetas verificadas de ${category.name} en ${SITE_NAME}.`,
+    url: `${SITE_URL}/${category.slug}/`,
+    inLanguage: 'es',
+    mainEntity: {
+      '@type': 'ItemList',
+      numberOfItems: allPosts.length,
+      itemListElement: allPosts.slice(0, 30).map((p, idx) => ({
+        '@type': 'ListItem',
+        position: idx + 1,
+        url: `${SITE_URL}${getPostUrl(p)}`,
+        name: p.title,
+      })),
+    },
+  };
+
   return (
     <>
       <Header />
       <main className="min-h-screen">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(collectionSchema) }}
+        />
+
         <div className="bg-gradient-to-b from-[#c0392b] via-[#a93226] to-[#922b21] text-white py-12">
           <div className="container mx-auto px-4">
             <Breadcrumbs items={breadcrumbItems} />
-            <h1 className="text-3xl md:text-4xl font-bold mt-4">{category.name}: Artículos, Recetas y Guías</h1>
-            <p className="text-gray-200 mt-2">{allPosts.length} artículos especializados en {category.name.toLowerCase()}</p>
+            <h1 className="text-3xl md:text-4xl font-bold mt-4">{category.name}: Recetas y Guías</h1>
+            <p className="text-gray-200 mt-2">{allPosts.length} artículos verificados en {category.name.toLowerCase()}</p>
           </div>
         </div>
 
         <div className="container mx-auto px-4 py-8">
           <div className="flex flex-col lg:flex-row gap-8">
-            {/* Main content */}
             <div className="flex-1 min-w-0">
-              {/* Vitrina Contextual Amazon Afiliados para la Categoría */}
-              <div className="mb-8">
-                <AmazonAffiliateBox
-                  variant="showcase"
-                  sectionTitle={amazonContext.sectionTitle}
-                  sectionSubtitle={amazonContext.sectionSubtitle}
-                  products={amazonContext.products}
-                />
-              </div>
+              {amazonContext && (
+                <div className="mb-8">
+                  <AmazonAffiliateBox
+                    variant="showcase"
+                    sectionTitle={amazonContext.sectionTitle}
+                    sectionSubtitle={amazonContext.sectionSubtitle}
+                    products={amazonContext.products}
+                  />
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                 {featuredPosts.map(post => (
@@ -134,16 +189,11 @@ export default async function CategoryPage({ params }: { params: Params }) {
                 ))}
               </div>
 
-              {allPosts.length === 0 && (
-                <p className="text-gray-500 text-center py-12">No hay artículos en esta categoría.</p>
-              )}
-
-              {/* Directorio Completo Indexable para garantizar 100% de cobertura a 2 clics del Home */}
               {directoryPosts.length > 0 && (
                 <section className="mt-12 bg-white rounded-2xl border border-gray-200 p-6 md:p-8 shadow-xs">
                   <div className="border-b border-gray-100 pb-4 mb-5">
                     <span className="text-xs font-extrabold uppercase tracking-wider text-red-700 block">
-                      📚 Catálogo Completo de la Categoría
+                      Catálogo Curado
                     </span>
                     <h2 className="text-xl md:text-2xl font-bold text-gray-900 mt-1">
                       Más Guías y Recetas en {category.name} ({directoryPosts.length})
@@ -166,7 +216,6 @@ export default async function CategoryPage({ params }: { params: Params }) {
               )}
             </div>
 
-            {/* Sidebar */}
             <aside className="lg:w-80 flex-shrink-0">
               <Sidebar
                 slug={category.slug}

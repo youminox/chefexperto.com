@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next';
 import { getIndexablePosts, getAllCategories, getImageUrl, SITE_URL } from '@/lib/data';
 
-const STATIC_LAST_MODIFIED = '2026-12-11T00:00:00.000Z';
+const STATIC_LAST_MODIFIED = '2026-12-30T00:00:00.000Z';
 
 function safeIsoDate(dateStr?: string): string {
   if (!dateStr) return STATIC_LAST_MODIFIED;

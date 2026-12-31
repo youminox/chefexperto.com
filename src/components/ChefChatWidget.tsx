@@ -43,7 +43,7 @@ const INITIAL_QUICK_OPTIONS = [
 ];
 
 const DEFAULT_WELCOME =
-  "¡Hola! 👋 Soy tu Chef y Asesor Culinario IA de Chef Experto. Pregúntame sobre cualquiera de nuestras +5,780 recetas del mundo, sustitutos de ingredientes, técnicas de cocina, tiempos de cocción o reseñas de sartenes y utensilios.";
+  "¡Hola! 👋 Soy tu Chef y Asesor Culinario IA de Chef Experto. Pregúntame sobre nuestras recetas verificadas del mundo, sustitutos de ingredientes, técnicas de cocina, tiempos de cocción o reseñas de sartenes y utensilios.";
 
 export default function ChefChatWidget() {
   const [isOpen, setIsOpen] = useState(false);
@@ -224,7 +224,7 @@ export default function ChefChatWidget() {
           id: "a-err-" + Date.now(),
           role: "assistant",
           content:
-            "En este momento hubo una demora en la conexión. Puedes explorar gratis nuestras +5,780 recetas y reseñas en [Chef Experto](https://chefexperto.com/).",
+            "En este momento hubo una demora en la conexión. Puedes explorar gratis nuestras guías y recetas verificadas en [Chef Experto](https://chefexperto.com/).",
           suggestedOptions: ["Intentar de nuevo"],
           createdAt: new Date().toISOString(),
         };
@@ -379,7 +379,7 @@ export default function ChefChatWidget() {
                   </span>
                 </div>
                 <p className="text-xs text-red-100 truncate mt-0.5">
-                  +5,780 recetas · técnicas · utensilios
+                  Recetas · técnicas · utensilios
                 </p>
               </div>
             </div>

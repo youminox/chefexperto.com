@@ -5,7 +5,7 @@
     "name": "Blog",
     "parent": "",
     "description": "Your blog category",
-    "count": 121
+    "count": 4
   },
   {
     "id": 8,
@@ -13,7 +13,7 @@
     "name": "Chile",
     "parent": "",
     "description": "",
-    "count": 98
+    "count": 22
   },
   {
     "id": 30,
@@ -21,7 +21,7 @@
     "name": "Cocina con Bajo Presupuesto",
     "parent": "",
     "description": "",
-    "count": 205
+    "count": 4
   },
   {
     "id": 16,
@@ -29,7 +29,7 @@
     "name": "Cocina Internacional",
     "parent": "",
     "description": "",
-    "count": 271
+    "count": 4
   },
   {
     "id": 28,
@@ -37,7 +37,7 @@
     "name": "Cocina para Acampar",
     "parent": "",
     "description": "",
-    "count": 212
+    "count": 4
   },
   {
     "id": 26,
@@ -45,7 +45,7 @@
     "name": "Cocina para Deportistas",
     "parent": "",
     "description": "",
-    "count": 225
+    "count": 2
   },
   {
     "id": 29,
@@ -53,7 +53,7 @@
     "name": "Cocina para la Concentración y el Estudio",
     "parent": "",
     "description": "",
-    "count": 46
+    "count": 4
   },
   {
     "id": 22,
@@ -61,7 +61,7 @@
     "name": "Cocina para Niños",
     "parent": "",
     "description": "",
-    "count": 190
+    "count": 0
   },
   {
     "id": 27,
@@ -69,7 +69,7 @@
     "name": "Cocina para Oficina",
     "parent": "",
     "description": "",
-    "count": 75
+    "count": 5
   },
   {
     "id": 23,
@@ -77,7 +77,7 @@
     "name": "Cocina para Personas Mayores",
     "parent": "",
     "description": "",
-    "count": 186
+    "count": 0
   },
   {
     "id": 25,
@@ -85,7 +85,7 @@
     "name": "Cocina para Principiantes",
     "parent": "",
     "description": "",
-    "count": 55
+    "count": 5
   },
   {
     "id": 19,
@@ -93,7 +93,7 @@
     "name": "Cocina Rápida y Fácil",
     "parent": "",
     "description": "",
-    "count": 97
+    "count": 14
   },
   {
     "id": 14,
@@ -101,7 +101,7 @@
     "name": "Cocina Saludable",
     "parent": "",
     "description": "",
-    "count": 109
+    "count": 16
   },
   {
     "id": 24,
@@ -109,7 +109,7 @@
     "name": "Cocina Sostenible",
     "parent": "",
     "description": "",
-    "count": 44
+    "count": 4
   },
   {
     "id": 10,
@@ -117,7 +117,7 @@
     "name": "Colombia",
     "parent": "",
     "description": "",
-    "count": 89
+    "count": 22
   },
   {
     "id": 21,
@@ -125,7 +125,7 @@
     "name": "Consejos para Emprender en Cocina",
     "parent": "",
     "description": "",
-    "count": 209
+    "count": 14
   },
   {
     "id": 4,
@@ -133,7 +133,7 @@
     "name": "Curiosidades",
     "parent": "",
     "description": "",
-    "count": 65
+    "count": 12
   },
   {
     "id": 5,
@@ -141,7 +141,7 @@
     "name": "España",
     "parent": "",
     "description": "",
-    "count": 103
+    "count": 22
   },
   {
     "id": 11,
@@ -149,7 +149,7 @@
     "name": "Guatemala",
     "parent": "",
     "description": "",
-    "count": 85
+    "count": 22
   },
   {
     "id": 18,
@@ -157,7 +157,7 @@
     "name": "Ingredientes y Sabores",
     "parent": "",
     "description": "",
-    "count": 255
+    "count": 52
   },
   {
     "id": 33,
@@ -165,7 +165,7 @@
     "name": "Mejores Chef",
     "parent": "",
     "description": "",
-    "count": 121
+    "count": 6
   },
   {
     "id": 9,
@@ -173,7 +173,7 @@
     "name": "Mexico",
     "parent": "",
     "description": "",
-    "count": 96
+    "count": 22
   },
   {
     "id": 7,
@@ -181,7 +181,7 @@
     "name": "Puerto Rico",
     "parent": "",
     "description": "",
-    "count": 97
+    "count": 22
   },
   {
     "id": 15,
@@ -189,7 +189,7 @@
     "name": "Repostería y Panadería",
     "parent": "",
     "description": "",
-    "count": 151
+    "count": 20
   },
   {
     "id": 3,
@@ -197,7 +197,7 @@
     "name": "Reseñas",
     "parent": "",
     "description": "",
-    "count": 28
+    "count": 12
   },
   {
     "id": 31,
@@ -205,7 +205,7 @@
     "name": "Restaurantes de America",
     "parent": "",
     "description": "",
-    "count": 491
+    "count": 65
   },
   {
     "id": 32,
@@ -213,7 +213,7 @@
     "name": "Restaurantes en Europa",
     "parent": "",
     "description": "",
-    "count": 416
+    "count": 20
   },
   {
     "id": 12,
@@ -221,7 +221,7 @@
     "name": "Técnicas de Cocina",
     "parent": "",
     "description": "",
-    "count": 227
+    "count": 24
   },
   {
     "id": 20,
@@ -229,7 +229,7 @@
     "name": "Tendencias Gastronómicas",
     "parent": "",
     "description": "",
-    "count": 190
+    "count": 17
   },
   {
     "id": 17,
@@ -237,7 +237,7 @@
     "name": "Tips de Ahorro y Organización en Cocina",
     "parent": "",
     "description": "",
-    "count": 66
+    "count": 12
   },
   {
     "id": 6,
@@ -245,7 +245,7 @@
     "name": "USA",
     "parent": "",
     "description": "",
-    "count": 101
+    "count": 22
   },
   {
     "id": 13,
@@ -253,7 +253,7 @@
     "name": "Utensilios y Equipos",
     "parent": "",
     "description": "",
-    "count": 228
+    "count": 26
   },
   {
     "id": 34,
@@ -261,7 +261,7 @@
     "name": "Café de Especialidad y Barismo",
     "parent": "",
     "description": "Métodos de extracción, espresso, molienda, tueste y equipamiento barista.",
-    "count": 30
+    "count": 5
   },
   {
     "id": 35,
@@ -269,7 +269,7 @@
     "name": "Cocina Sous-Vide y Baja Temperatura",
     "parent": "",
     "description": "Tablas de pasteurización, tiempos, temperaturas y equipamiento al vacío.",
-    "count": 25
+    "count": 5
   },
   {
     "id": 36,
@@ -277,7 +277,7 @@
     "name": "Fermentación, Encurtidos y Conservas",
     "parent": "",
     "description": "Lactofermentación, kéfir, salmueras exactas, deshidratados y conservas seguras.",
-    "count": 25
+    "count": 5
   },
   {
     "id": 37,
@@ -285,7 +285,7 @@
     "name": "Parrilla, Brasas y Ahumado",
     "parent": "",
     "description": "Maderas, kamado, reverse sear, rubs secos, barbacoa y control térmico.",
-    "count": 25
+    "count": 5
   },
   {
     "id": 38,
@@ -293,7 +293,7 @@
     "name": "Seguridad e Higiene Alimentaria",
     "parent": "",
     "description": "Cadena de frío, temperaturas seguras, prevención de patógenos y contaminación cruzada.",
-    "count": 25
+    "count": 5
   },
   {
     "id": 39,
@@ -301,6 +301,6 @@
     "name": "Cocina Sin Gluten y Alérgenos",
     "parent": "",
     "description": "Harinas sin gluten, cocina celíaca sin contaminación cruzada, sin lactosa y baja en sodio.",
-    "count": 25
+    "count": 5
   }
 ]

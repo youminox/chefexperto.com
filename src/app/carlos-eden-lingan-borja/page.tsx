@@ -39,6 +39,7 @@ export default function CarlosEdenLinganBorjaPage() {
     inLanguage: 'es',
     mainEntity: {
       '@type': 'Person',
+      '@id': `${SITE_URL}/carlos-eden-lingan-borja/#person`,
       name: 'Carlos Eden Lingan Borja',
       alternateName: 'Charlie Lingan',
       email: 'info@charlielingan.com',
