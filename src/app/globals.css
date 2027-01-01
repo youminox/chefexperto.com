@@ -173,6 +173,7 @@
   }
 }
 
+@layer components {
 .wrap {
   width: 100%;
   max-width: var(--wrap);
@@ -180,8 +181,10 @@
   padding-left: clamp(18px, 5vw, 32px);
   padding-right: clamp(18px, 5vw, 32px);
 }
+}
 
 /* ===== Botones e Interacciones (Estilo prunex1.com adaptado a Chef Experto) ===== */
+@layer components {
 .btn {
   display: inline-flex;
   align-items: center;
@@ -194,8 +197,11 @@
   text-decoration: none;
   white-space: nowrap;
 }
+}
+@layer components {
 .btn:active {
   transform: scale(0.98);
+}
 }
 .btn-buy {
   color: #fff;
